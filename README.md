@@ -47,6 +47,17 @@ You can also open the HTML files directly in a browser. A server is closer to ho
 3. Add a card for it in the tool list in `index.html`.
 4. Add its URL to `sitemap.xml`.
 
+## Contributing
+
+Fixes and new tools are welcome. Fork the repo and open a pull request.
+
+- **Open an issue first for a new tool,** so we can agree it fits before you build it. Small fixes can go straight to a pull request.
+- **Keep each tool a single HTML file** with inline CSS and JavaScript: no dependencies, frameworks or build step.
+- **Test on real devices.** These tools exist to show how pages behave on actual screens, so check your change on at least one phone as well as a desktop browser. Say in the pull request which devices and browsers you used.
+- **Follow the steps in [Add a tool](#add-a-tool)** so a new page is linked from the landing page and indexed.
+
+By contributing, you agree that your contribution is licensed under the [MIT licence](LICENSE).
+
 ## Licence
 
 [MIT](LICENSE)
