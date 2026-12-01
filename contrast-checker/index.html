@@ -45,7 +45,8 @@
       align-items: center;
       justify-content: center;
       gap: 1rem;
-      padding: 2.5rem 1.5rem;
+      /* Extra top padding clears the fixed back-to-tools button. */
+      padding: 4.5rem 1.5rem 2.5rem;
     }
 
     .app {
@@ -613,10 +614,140 @@
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
-  </style>
+  
+/* ============================================================
+   BACK TO TOOLS
+   A Liquid Glass pill matching the landing page: translucent
+   fill, heavy blur, a rim lit from the top-left and a specular
+   spot that follows the pointer. data-tone picks dark or light
+   glass to suit the page behind it.
+   ============================================================ */
+.back-home {
+  --bh-glass: rgba(40, 60, 95, .42);
+  --bh-glass-hi: rgba(70, 95, 135, .58);
+  --bh-rim: rgba(255, 255, 255, .34);
+  --bh-rim-low: rgba(255, 255, 255, .08);
+  --bh-shade: rgba(0, 0, 0, .40);
+  --bh-text: #EEF1F5;
+  --bh-focus: #F0C420;
+  position: fixed;
+  z-index: 1000;
+  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset, 12px));
+  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset, 12px));
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  margin: 0;
+  padding: 0 16px 0 10px;
+  border-radius: 999px;
+  color: var(--bh-text);
+  font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  background: var(--bh-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--bh-rim),
+    inset 0 -1px 0 var(--bh-rim-low),
+    0 1px 2px var(--bh-shade),
+    0 12px 28px -10px var(--bh-shade);
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
+}
+
+.back-home[data-tone="light"] {
+  --bh-glass: rgba(255, 255, 255, .55);
+  --bh-glass-hi: rgba(255, 255, 255, .78);
+  --bh-rim: rgba(255, 255, 255, .9);
+  --bh-rim-low: rgba(255, 255, 255, .3);
+  --bh-shade: rgba(30, 50, 90, .16);
+  --bh-text: #0E1A2E;
+  --bh-focus: #2F6BFF;
+}
+
+/* Rim light: a gradient border, brightest at the top-left. */
+.back-home::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(150deg, var(--bh-rim) 0%, var(--bh-rim-low) 38%, transparent 60%, var(--bh-rim-low) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Specular highlight, positioned by --mx / --my from JS. */
+.back-home::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: inherit;
+  background: radial-gradient(120px circle at var(--mx, 30%) var(--my, -20%), rgba(255, 255, 255, .38), transparent 60%);
+  opacity: .6;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.back-home svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.back-home:hover { background: var(--bh-glass-hi); }
+.back-home:active { transform: scale(.96); }
+.back-home:focus-visible {
+  outline: 3px solid var(--bh-focus);
+  outline-offset: 3px;
+}
+
+/* Browsers without backdrop-filter, or users who asked for less
+   transparency, get a solid fill instead. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .back-home { background: #24395A; }
+  .back-home[data-tone="light"] { background: #FFFFFF; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .back-home { background: #24395A; }
+  .back-home[data-tone="light"] { background: #FFFFFF; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-home { transition: none; }
+}
+</style>
 </head>
 
 <body>
+
+<!-- Back to the tools index -->
+<a class="back-home" href="../index.html" data-tone="light" aria-label="Back to all tools">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  <span>Tools</span>
+</a>
+<script>
+  (function () {
+    var back = document.querySelector('.back-home');
+    addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var r = back.getBoundingClientRect();
+      back.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      back.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  })();
+</script>
+
   <div class="app">
     <div class="eyebrow">Contrast Checker</div>
 
