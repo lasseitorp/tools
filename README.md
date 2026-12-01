@@ -1,0 +1,52 @@
+# Tools
+
+Small pages for checking how things look and behave on real screens. Open one on the device you're testing.
+
+Live at [tools.mclachlan.se](https://tools.mclachlan.se).
+
+## The tools
+
+| Tool | What it does |
+| --- | --- |
+| [Viewport reference](https://tools.mclachlan.se/viewport-reference/) | A kiosk shell that reads out viewport, screen size, pixel ratio and safe-area insets live, with touch-target sizes, breakpoints and a ready-made web manifest. |
+| [Size box](https://tools.mclachlan.se/size-box/) | One big readout of the window's width and height, its orientation and pixel ratio. Updates as you resize or rotate. |
+| [Portrait only](https://tools.mclachlan.se/portrait-only/) | A pattern for phone apps that only work upright. Turn a phone sideways and it swaps to a "please rotate" screen, while tablets stay untouched. |
+| [Contrast checker](https://tools.mclachlan.se/contrast-checker/) | Pick a text colour and a background and see the WCAG contrast ratio, which levels it passes, and the nearest colour that would pass. |
+
+## How it's built
+
+Each tool is a single self-contained HTML file with inline CSS and JavaScript. There are no dependencies and no build step.
+
+```
+.
+├── index.html               # landing page
+├── contrast-checker/index.html
+├── portrait-only/index.html
+├── size-box/index.html
+├── viewport-reference/index.html
+├── LICENSE
+├── README.md
+├── robots.txt
+└── sitemap.xml
+```
+
+## Run it locally
+
+Serve the folder with any static file server, then open http://localhost:8000:
+
+```sh
+python3 -m http.server 8000
+```
+
+You can also open the HTML files directly in a browser. A server is closer to how the site runs live, and it lets you open the pages from a phone or tablet on the same network, at your computer's IP address.
+
+## Add a tool
+
+1. Create a folder with an `index.html`, for example `my-tool/index.html`.
+2. Give it the same head tags as the other pages: a descriptive `<title>`, `description`, `robots`, `canonical`, Open Graph and Twitter tags. The canonical URL is `https://tools.mclachlan.se/my-tool/`.
+3. Add a card for it in the tool list in `index.html`.
+4. Add its URL to `sitemap.xml`.
+
+## Licence
+
+[MIT](LICENSE)
