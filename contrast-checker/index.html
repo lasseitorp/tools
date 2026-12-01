@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contrast checker — WCAG colour contrast ratio</title>
+  <meta name="description" content="Pick a text colour and a background to see the WCAG contrast ratio, which AA and AAA levels it passes, and the nearest colour that would pass.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://tools.mclachlan.se/contrast-checker/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tools">
+  <meta property="og:title" content="Contrast checker — WCAG colour contrast ratio">
+  <meta property="og:description" content="Pick a text colour and a background to see the WCAG contrast ratio, which AA and AAA levels it passes, and the nearest colour that would pass.">
+  <meta property="og:url" content="https://tools.mclachlan.se/contrast-checker/">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Contrast checker — WCAG colour contrast ratio">
+  <meta name="twitter:description" content="Pick a text colour and a background to see the WCAG contrast ratio, which AA and AAA levels it passes, and the nearest colour that would pass.">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #edece9;
+      --card: #ffffff;
+      --border: rgba(0, 0, 0, .09);
+      --text: #111110;
+      --muted: #6e6d67;
+      --r: 14px;
+      --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 2.5rem 1.5rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 448px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    /* ── Color pickers ── */
+    .picker-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .picker-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      transition: box-shadow .15s;
+    }
+
+    .picker-card:focus-within {
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, .18);
+    }
+
+    .swatch-zone {
+      height: 76px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .swatch-zone:hover .swatch-overlay {
+      opacity: 1;
+    }
+
+    .swatch-bg {
+      width: 100%;
+      height: 100%;
+      transition: background .12s;
+    }
+
+    .swatch-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, .12);
+      opacity: 0;
+      transition: opacity .15s;
+      font-size: 18px;
+    }
+
+    .swatch-zone input[type="color"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+    }
+
+    .picker-body {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .picker-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .hex-field {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hex-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      transition: background .12s;
+    }
+
+    .hex-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: .02em;
+    }
+
+    .swap-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 15px;
+      transition: background .15s, transform .25s cubic-bezier(.4, 0, .2, 1);
+      flex-shrink: 0;
+    }
+
+    .swap-btn:hover {
+      background: #e2e0dc;
+      transform: rotate(180deg);
+    }
+
+    /* ── Result card ── */
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 22px 20px 18px;
+      margin-bottom: 10px;
+    }
+
+    .ratio-line {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      margin-bottom: 18px;
+    }
+
+    .ratio-num {
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: color .3s;
+    }
+
+    .ratio-colon {
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+
+    /* ── Scale bar ── */
+    .scale-wrap {
+      margin-bottom: 16px;
+    }
+
+    .scale-track {
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, .07);
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .scale-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      border-radius: 99px;
+      transition: width .35s cubic-bezier(.4, 0, .2, 1), background .35s;
+    }
+
+    .scale-tick {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .25);
+    }
+
+    .scale-nums {
+      position: relative;
+      height: 14px;
+    }
+
+    .scale-num {
+      position: absolute;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Badge ── */
+    .badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .main-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      transition: background .3s, color .3s;
+    }
+
+    .main-badge::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-aaa {
+      background: #d1fae5;
+      color: #047857;
+    }
+
+    .badge-aa {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .badge-aa-large {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    .badge-fail {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .ratio-desc {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ── Preview ── */
+    .preview-card {
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .preview-inner {
+      padding: 18px 20px;
+      transition: background .2s, color .2s;
+    }
+
+    .preview-tag {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      opacity: .35;
+      margin-bottom: 8px;
+    }
+
+    .preview-heading {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .preview-body {
+      font-size: 13px;
+      line-height: 1.6;
+      opacity: .82;
+    }
+
+    /* ── WCAG cells ── */
+    .wcag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .wcag-cell {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 8px;
+      text-align: center;
+      transition: background .25s, border-color .25s;
+    }
+
+    .wcag-cell.pass {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .wcag-cell.fail {
+      background: #fff8f8;
+      border-color: #fecaca;
+    }
+
+    .wcag-name {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .05em;
+      margin-bottom: 1px;
+    }
+
+    .wcag-threshold {
+      font-size: 9px;
+      color: var(--muted);
+      margin-bottom: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wcag-status {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -.01em;
+    }
+
+    .wcag-cell.pass .wcag-status {
+      color: #16a34a;
+    }
+
+    .wcag-cell.fail .wcag-status {
+      color: #dc2626;
+    }
+
+    /* ── Nearest valid ── */
+    .suggest-section {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows .35s cubic-bezier(.4, 0, .2, 1),
+        margin-bottom .35s cubic-bezier(.4, 0, .2, 1);
+      margin-bottom: 0;
+    }
+
+    .suggest-section.visible {
+      grid-template-rows: 1fr;
+      margin-bottom: 10px;
+    }
+
+    .suggest-inner {
+      overflow: hidden;
+      padding-top: 0;
+      transition: padding-top .35s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .suggest-section.visible .suggest-inner {
+      padding-top: 10px;
+    }
+
+    .suggest-eyebrow {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .suggest-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .suggest-option {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      font-family: var(--font);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .suggest-option:hover {
+      border-color: rgba(0, 0, 0, .22);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .07);
+    }
+
+    /* ── Accordion ── */
+    .accord-wrap {
+      width: 100%;
+      max-width: 448px;
+    }
+
+    .accord {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .accord-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      cursor: pointer;
+      list-style: none;
+      gap: 8px;
+      user-select: none;
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s, background .15s;
+    }
+
+    .accord-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .accord-summary:hover {
+      background: rgba(0, 0, 0, .02);
+    }
+
+    details[open] .accord-summary {
+      border-color: var(--border);
+    }
+
+    .accord-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .accord-thresh {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .accord-chevron {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform .2s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .accord-chevron::before {
+      content: '';
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+      margin-top: -3px;
+    }
+
+    .accord[open] .accord-chevron {
+      transform: rotate(180deg);
+    }
+
+    .accord-anim {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows .35s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    details[open] .accord-anim {
+      grid-template-rows: 1fr;
+    }
+
+    .accord-body {
+      overflow: hidden;
+      min-height: 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 0;
+      padding-bottom: 0;
+      transition: padding-top .35s cubic-bezier(.4, 0, .2, 1),
+        padding-bottom .35s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    details[open] .accord-body {
+      padding-top: 12px;
+      padding-bottom: 14px;
+    }
+
+    .accord-body p {
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .accord-body strong {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .suggest-swatch {
+      height: 56px;
+      width: 100%;
+    }
+
+    .suggest-body {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .suggest-dir {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .suggest-hex {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .suggest-ratio {
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="eyebrow">Contrast Checker</div>
+
+    <div class="picker-row">
+      <div class="picker-card">
+        <div class="swatch-zone" title="Pick color">
+          <div class="swatch-bg" id="ink-swatch" style="background: rgb(0, 0, 0);"></div>
+          <div class="swatch-overlay">✎</div>
+          <input type="color" id="ink-picker" value="#000000">
+        </div>
+        <div class="picker-body">
+          <div class="picker-label">Ink</div>
+          <div class="hex-field">
+            <div class="hex-dot" id="ink-dot" style="background: rgb(0, 0, 0);"></div>
+            <input type="text" class="hex-input" id="ink-hex" value="#000000" maxlength="9" spellcheck="false" autocomplete="off" autocorrect="off">
+          </div>
+        </div>
+      </div>
+
+      <button class="swap-btn" id="swap-btn" title="Swap">⇅</button>
+
+      <div class="picker-card">
+        <div class="swatch-zone" title="Pick color">
+          <div class="swatch-bg" id="surface-swatch" style="background: rgb(255, 255, 255);"></div>
+          <div class="swatch-overlay">✎</div>
+          <input type="color" id="surface-picker" value="#ffffff">
+        </div>
+        <div class="picker-body">
+          <div class="picker-label">Surface</div>
+          <div class="hex-field">
+            <div class="hex-dot" id="surface-dot" style="background: rgb(255, 255, 255);"></div>
+            <input type="text" class="hex-input" id="surface-hex" value="#ffffff" maxlength="9" spellcheck="false" autocomplete="off" autocorrect="off">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="ratio-line">
+        <span class="ratio-num" id="ratio-num" style="color: rgb(21, 128, 61);">21.00</span>
+        <span class="ratio-colon" id="ratio-colon"> : 1</span>
+      </div>
+
+      <div class="scale-wrap">
+        <div class="scale-track" id="scale-track">
+          <div class="scale-fill" id="scale-fill" style="width: 100%; background: rgb(34, 197, 94);"></div>
+        <div class="scale-tick" style="left: 0%;"></div><div class="scale-tick" style="left: 36.0849%;"></div><div class="scale-tick" style="left: 49.4027%;"></div><div class="scale-tick" style="left: 63.9151%;"></div><div class="scale-tick" style="left: 100%;"></div></div>
+        <div class="scale-nums" id="scale-nums"><span class="scale-num" style="left: 0%;">1</span><span class="scale-num" style="left: 36.0849%;">3</span><span class="scale-num" style="left: 49.4027%;">4.5</span><span class="scale-num" style="left: 63.9151%;">7</span><span class="scale-num" style="left: 100%; transform: translateX(-100%);">21</span></div>
+      </div>
+
+      <div class="badge-wrap">
+        <span class="main-badge badge-aaa" id="main-badge">AAA</span>
+        <span class="ratio-desc" id="ratio-desc">Enhanced — exceeds all thresholds</span>
+      </div>
+    </div>
+
+    <div id="suggest-section" class="suggest-section">
+      <div class="suggest-inner">
+        <div class="suggest-eyebrow">Nearest valid ink</div>
+        <div class="suggest-grid" id="suggest-grid"></div>
+      </div>
+    </div>
+
+    <div class="preview-card">
+      <div class="preview-inner" id="preview" style="background: rgb(255, 255, 255); color: rgb(0, 0, 0);">
+        <div class="preview-tag">Preview</div>
+        <div class="preview-heading">The quick brown fox</div>
+        <div class="preview-body">Normal text (14px) requires 4.5 : 1. Large text (18px bold) requires 3 : 1. AAA
+          compliance requires 7 : 1 for all text.</div>
+      </div>
+    </div>
+
+    <div class="wcag-grid">
+      <div class="wcag-cell pass" id="cell-aa-lg">
+        <div class="wcag-name">AA Large</div>
+        <div class="wcag-threshold">≥ 3 : 1</div>
+        <div class="wcag-status" id="st-aa-lg">Pass</div>
+      </div>
+      <div class="wcag-cell pass" id="cell-aa">
+        <div class="wcag-name">AA</div>
+        <div class="wcag-threshold">≥ 4.5 : 1</div>
+        <div class="wcag-status" id="st-aa">Pass</div>
+      </div>
+      <div class="wcag-cell pass" id="cell-aaa">
+        <div class="wcag-name">AAA</div>
+        <div class="wcag-threshold">≥ 7 : 1</div>
+        <div class="wcag-status" id="st-aaa">Pass</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="accord-wrap">
+    <details class="accord">
+      <summary class="accord-summary">
+        <span class="accord-label">AA <span class="accord-thresh">≥ 4.5 : 1</span></span>
+        <span class="accord-chevron"></span>
+      </summary>
+      <div class="accord-anim">
+        <div class="accord-body">
+          <p>The baseline WCAG 2.1 Level AA requirement for <strong>normal-sized text</strong> — anything below 18pt
+            (24px) regular or 14pt (roughly 18.5px) bold.</p>
+          <p>This is the legal and practical minimum that most products, government sites, and design systems target.
+            Failing AA means the text is likely unreadable for users with moderate low vision.</p>
+        </div>
+      </div>
+    </details>
+    <details class="accord">
+      <summary class="accord-summary">
+        <span class="accord-label">AAA <span class="accord-thresh">≥ 7 : 1</span></span>
+        <span class="accord-chevron"></span>
+      </summary>
+      <div class="accord-anim">
+        <div class="accord-body">
+          <p>The enhanced WCAG 2.1 Level AAA standard. Aimed at users with <strong>significant visual
+              impairments</strong>, including those with 20/80 vision who do not use assistive technology.</p>
+          <p>WCAG notes that AAA may not be achievable for all content — particularly brand colors or photography — so
+            it's a goal rather than a blanket requirement. Prioritize it for body copy and critical UI text.</p>
+        </div>
+      </div>
+    </details>
+    <details class="accord">
+      <summary class="accord-summary">
+        <span class="accord-label">AA Large <span class="accord-thresh">≥ 3 : 1</span></span>
+        <span class="accord-chevron"></span>
+      </summary>
+      <div class="accord-anim">
+        <div class="accord-body">
+          <p>A relaxed threshold for <strong>large text</strong> — defined as 18pt (24px) or larger at normal weight, or
+            14pt (roughly 18.5px) or larger at bold weight. Larger glyphs are inherently easier to read at lower
+            contrast.</p>
+          <p>The same 3 : 1 ratio also applies to <strong>non-text elements</strong>: UI component boundaries, icons,
+            data visualization lines, and focus indicators under WCAG 1.4.11.</p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    // Log scale from 1 to 21
+    const L1 = Math.log(1), L21 = Math.log(21);
+    function toPct(r) {
+      return (Math.log(Math.max(1, Math.min(21, r))) - L1) / (L21 - L1) * 100;
+    }
+
+    // Build scale labels
+    const MARKS = [1, 3, 4.5, 7, 21];
+    const scaleNums = document.getElementById('scale-nums');
+    const scaleTrack = document.getElementById('scale-track');
+    MARKS.forEach(v => {
+      const pct = toPct(v);
+      // tick on track
+      const tick = document.createElement('div');
+      tick.className = 'scale-tick';
+      tick.style.left = pct + '%';
+      scaleTrack.appendChild(tick);
+      // label
+      const lbl = document.createElement('span');
+      lbl.className = 'scale-num';
+      lbl.textContent = v;
+      lbl.style.left = pct + '%';
+      if (v === 21) lbl.style.transform = 'translateX(-100%)';
+      scaleNums.appendChild(lbl);
+    });
+
+    function hexToRgb(hex) {
+      hex = hex.replace(/^#/, '').trim();
+      if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+      if (hex.length !== 6) return null;
+      const n = parseInt(hex, 16);
+      if (isNaN(n)) return null;
+      return [n >> 16 & 255, n >> 8 & 255, n & 255];
+    }
+
+    function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+    function lum([r, g, b]) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+
+    function ratio(h1, h2) {
+      const r1 = hexToRgb(h1), r2 = hexToRgb(h2);
+      if (!r1 || !r2) return null;
+      const l1 = lum(r1), l2 = lum(r2);
+      const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    function normalizeHex(val) {
+      val = val.trim();
+      if (!val.startsWith('#')) val = '#' + val;
+      return val;
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h, s, l = (max + min) / 2;
+      if (max === min) {
+        h = s = 0;
+      } else {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return [h * 360, s * 100, l * 100];
+    }
+
+    function hslToRgb(h, s, l) {
+      h /= 360; s /= 100; l /= 100;
+      if (s === 0) return [l * 255, l * 255, l * 255];
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      const hue = (p, q, t) => {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      return [hue(p, q, h + 1 / 3) * 255, hue(p, q, h) * 255, hue(p, q, h - 1 / 3) * 255];
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    }
+
+    function findNearest(inkHex, surfaceHex, threshold) {
+      const rgb = hexToRgb(inkHex);
+      if (!rgb) return null;
+      const [h, s, l] = rgbToHsl(...rgb);
+      let darker = null, lighterHex = null, darkerL = null, lighterL = null;
+      for (let nl = l - 0.5; nl >= 0; nl -= 0.5) {
+        const hex = rgbToHex(...hslToRgb(h, s, nl));
+        if (ratio(hex, surfaceHex) >= threshold) { darker = hex; darkerL = nl; break; }
+      }
+      for (let nl = l + 0.5; nl <= 100; nl += 0.5) {
+        const hex = rgbToHex(...hslToRgb(h, s, nl));
+        if (ratio(hex, surfaceHex) >= threshold) { lighterHex = hex; lighterL = nl; break; }
+      }
+      if (!darker && !lighterHex) return null;
+      if (!darker) return lighterHex;
+      if (!lighterHex) return darker;
+      return Math.abs(darkerL - l) <= Math.abs(lighterL - l) ? darker : lighterHex;
+    }
+
+    function updateSuggest(r) {
+      const section = document.getElementById('suggest-section');
+      const grid = document.getElementById('suggest-grid');
+      if (r >= 7) { section.classList.remove('visible'); return; }
+
+      const aaHex = r < 4.5 ? findNearest(onColor, surfaceColor, 4.5) : null;
+      const aaaHex = findNearest(onColor, surfaceColor, 7);
+      const opts = [];
+      if (aaHex) opts.push({ hex: aaHex, label: 'Nearest AA' });
+      if (aaaHex) opts.push({ hex: aaaHex, label: 'Nearest AAA' });
+      if (!opts.length) { section.classList.remove('visible'); return; }
+
+      grid.style.gridTemplateColumns = opts.length === 1 ? '1fr' : '1fr 1fr';
+      grid.innerHTML = '';
+      opts.forEach(({ hex, label }) => {
+        const rr = ratio(hex, surfaceColor);
+        const btn = document.createElement('button');
+        btn.className = 'suggest-option';
+        btn.innerHTML = `
+          <div class="suggest-swatch" style="background:${hex}"></div>
+          <div class="suggest-body">
+            <div class="suggest-dir">${label}</div>
+            <span class="suggest-hex">${hex}</span>
+            <span class="suggest-ratio">${rr.toFixed(2)} : 1</span>
+          </div>`;
+        btn.addEventListener('click', () => setOn(hex));
+        grid.appendChild(btn);
+      });
+      section.classList.add('visible');
+    }
+
+    let onColor = '#000000', surfaceColor = '#ffffff';
+
+    function update() {
+      // Swatches + dots
+      document.getElementById('ink-swatch').style.background = onColor;
+      document.getElementById('surface-swatch').style.background = surfaceColor;
+      document.getElementById('ink-dot').style.background = onColor;
+      document.getElementById('surface-dot').style.background = surfaceColor;
+
+      // Preview
+      const preview = document.getElementById('preview');
+      preview.style.background = surfaceColor;
+      preview.style.color = onColor;
+
+      const r = ratio(onColor, surfaceColor);
+      if (r === null) return;
+
+      const ratioNum = document.getElementById('ratio-num');
+      ratioNum.textContent = r.toFixed(2);
+      document.getElementById('ratio-colon').textContent = ' : 1';
+
+      // Scale
+      const pct = toPct(r);
+      const fill = document.getElementById('scale-fill');
+      fill.style.width = pct + '%';
+      fill.style.background = r >= 7 ? '#22c55e' : r >= 4.5 ? '#eab308' : r >= 3 ? '#f97316' : '#ef4444';
+
+      // Ratio number color
+      ratioNum.style.color = r >= 7 ? '#15803d' : r >= 4.5 ? '#a16207' : r >= 3 ? '#c2410c' : '#b91c1c';
+
+      // Main badge
+      const badge = document.getElementById('main-badge');
+      const desc = document.getElementById('ratio-desc');
+      if (r >= 7) {
+        badge.textContent = 'AAA'; badge.className = 'main-badge badge-aaa';
+        desc.textContent = 'Enhanced — exceeds all thresholds';
+      } else if (r >= 4.5) {
+        badge.textContent = 'AA'; badge.className = 'main-badge badge-aa';
+        desc.textContent = 'Passes normal & large text';
+      } else if (r >= 3) {
+        badge.textContent = 'AA Large'; badge.className = 'main-badge badge-aa-large';
+        desc.textContent = 'Large text only (18px+ or 14px bold)';
+      } else {
+        badge.textContent = 'Fail'; badge.className = 'main-badge badge-fail';
+        desc.textContent = 'Does not meet WCAG requirements';
+      }
+
+      // WCAG cells
+      const setCell = (cellId, statusId, pass) => {
+        document.getElementById(cellId).className = 'wcag-cell ' + (pass ? 'pass' : 'fail');
+        document.getElementById(statusId).textContent = pass ? 'Pass' : 'Fail';
+      };
+      setCell('cell-aa-lg', 'st-aa-lg', r >= 3);
+      setCell('cell-aa', 'st-aa', r >= 4.5);
+      setCell('cell-aaa', 'st-aaa', r >= 7);
+      updateSuggest(r);
+    }
+
+    function setOn(val) {
+      const hex = normalizeHex(val);
+      if (!hexToRgb(hex)) return;
+      onColor = hex;
+      document.getElementById('ink-picker').value = hex;
+      document.getElementById('ink-hex').value = hex;
+      update();
+    }
+
+    function setSurface(val) {
+      const hex = normalizeHex(val);
+      if (!hexToRgb(hex)) return;
+      surfaceColor = hex;
+      document.getElementById('surface-picker').value = hex;
+      document.getElementById('surface-hex').value = hex;
+      update();
+    }
+
+    document.getElementById('ink-picker').addEventListener('input', e => setOn(e.target.value));
+    document.getElementById('surface-picker').addEventListener('input', e => setSurface(e.target.value));
+    document.getElementById('ink-hex').addEventListener('input', e => setOn(e.target.value));
+    document.getElementById('surface-hex').addEventListener('input', e => setSurface(e.target.value));
+
+    document.getElementById('swap-btn').addEventListener('click', () => {
+      const a = onColor, b = surfaceColor;
+      onColor = b; surfaceColor = a;
+      document.getElementById('ink-picker').value = onColor;
+      document.getElementById('ink-hex').value = onColor;
+      document.getElementById('surface-picker').value = surfaceColor;
+      document.getElementById('surface-hex').value = surfaceColor;
+      update();
+    });
+
+    update();
+  </script>
+
+
+<div id="extension-pddjl"></div></body></html>

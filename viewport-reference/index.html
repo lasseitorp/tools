@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+
+<!-- ============================================================
+     1. VIEWPORT
+     viewport-fit=cover is what lets the page paint under the
+     status bar and home indicator. Without it, env(safe-area-*)
+     all return 0 and iOS letterboxes the page instead.
+     ============================================================ -->
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+<!-- ============================================================
+     2. iOS STANDALONE MODE
+     apple-mobile-web-app-capable is the one that removes Safari
+     chrome when launched from the Home Screen. mobile-web-app-capable
+     is the standards version; ship both.
+     ============================================================ -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kiosk">
+
+<!-- ============================================================
+     3. iOS NUISANCE SUPPRESSION
+     format-detection stops iOS turning digits into phone links —
+     which on a kiosk means a stray tap opens the dialer.
+     ============================================================ -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+
+<!-- ============================================================
+     4. THEME + DESCRIPTION
+     theme-color drives the Android status bar and the macOS/iPadOS
+     window chrome. Two entries = light/dark aware.
+     ============================================================ -->
+<meta name="theme-color" content="#101E33" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1422" media="(prefers-color-scheme: dark)">
+
+<!-- ============================================================
+     5. ICONS
+     apple-touch-icon: 180x180 PNG, opaque, square corners.
+     iOS masks the corners itself; pre-rounding gives you a double
+     radius. Manifest icons cover Android and desktop installs.
+
+     A real deployment ships these files next to the page:
+       <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+       <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+       <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+       <link rel="manifest" href="manifest.webmanifest">
+     This reference page uses an inline SVG favicon instead, so it
+     has no asset files to go missing.
+     ============================================================ -->
+<link rel="icon"
+  href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23101E33'/><rect x='8' y='8' width='16' height='16' rx='3' fill='none' stroke='%23F0C420' stroke-width='3' stroke-dasharray='4 3'/></svg>">
+
+<!-- ============================================================
+     6. iOS SPLASH SCREENS
+     iOS still needs one image per device resolution. Four shown;
+     a real deployment needs ~12. Generate with pwa-asset-generator.
+     Example tags (not loaded here, as this page ships no images):
+       <link rel="apple-touch-startup-image" href="splash/ipad-pro-13-land.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+       <link rel="apple-touch-startup-image" href="splash/ipad-pro-13-port.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+       <link rel="apple-touch-startup-image" href="splash/ipad-pro-11-land.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+       <link rel="apple-touch-startup-image" href="splash/iphone-16-port.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+     ============================================================ -->
+
+<title>Viewport reference — live viewport and safe-area readout</title>
+<meta name="description" content="A kiosk shell that reads out viewport, screen size, pixel ratio and safe-area insets live, with touch-target sizes, breakpoints and a ready-made web manifest.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tools.mclachlan.se/viewport-reference/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tools">
+<meta property="og:title" content="Viewport reference — live viewport and safe-area readout">
+<meta property="og:description" content="A kiosk shell that reads out viewport, screen size, pixel ratio and safe-area insets live, with touch-target sizes, breakpoints and a ready-made web manifest.">
+<meta property="og:url" content="https://tools.mclachlan.se/viewport-reference/">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Viewport reference — live viewport and safe-area readout">
+<meta name="twitter:description" content="A kiosk shell that reads out viewport, screen size, pixel ratio and safe-area insets live, with touch-target sizes, breakpoints and a ready-made web manifest.">
+
+<style>
+/* ==============================================================
+   TOKENS
+   Palette borrowed from transit wayfinding, since that's what a
+   wall-mounted kiosk actually is. No webfonts: a kiosk PWA has to
+   render offline on first paint, so the type is system faces used
+   deliberately — heavy weights, tight tracking, uppercase labels.
+   ============================================================== */
+:root {
+  --ink:      #101E33;
+  --ink-2:    #1B2C47;
+  --ink-3:    #24395A;
+  --paper:    #EAEBE6;
+  --concrete: #A8ADB5;
+  --signal:   #F0C420;
+  --ok:       #35907A;
+  --alert:    #C4442E;
+
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Safe areas, hoisted into custom props so every rule reads the
+     same source. Fallback 0px keeps this sane in a desktop browser. */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+
+  --gutter: 20px;
+  --tap: 60px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--ink);
+  /* -webkit-fill-available is the pre-dvh fallback for iOS 15 and
+     earlier, where 100vh included the collapsed toolbar. */
+  height: -webkit-fill-available;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--sans);
+  color: var(--paper);
+  background: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+
+  /* KIOSK LOCKDOWN — the four rules that stop a web page behaving
+     like a web page. */
+  -webkit-touch-callout: none;        /* no long-press menu */
+  -webkit-user-select: none;
+  user-select: none;                  /* no text selection handles */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;          /* no rubber-band reveal */
+  touch-action: manipulation;         /* kills 300ms double-tap zoom */
+}
+
+/* Let real content be selectable again where it matters. */
+.selectable { -webkit-user-select: text; user-select: text; }
+
+/* --------------------------------------------------------------
+   SAFE-AREA PADDING
+   Applied on the shell, not on body, so the hatch overlay can sit
+   outside it and stay visible.
+   -------------------------------------------------------------- */
+.shell {
+  padding-top:    calc(var(--sat) + var(--gutter));
+  padding-right:  calc(var(--sar) + var(--gutter));
+  padding-bottom: calc(var(--sab) + var(--gutter));
+  padding-left:   calc(var(--sal) + var(--gutter));
+  max-width: 1366px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------------------------------
+   MASTHEAD
+   -------------------------------------------------------------- */
+.masthead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 3px solid var(--signal);
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+}
+.masthead h1 {
+  font-size: clamp(22px, 3.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.masthead .mode {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 5px 9px;
+  border-radius: 3px;
+  background: var(--alert);
+  color: #fff;
+  white-space: nowrap;
+}
+.masthead .mode[data-standalone="true"] { background: var(--ok); }
+
+/* --------------------------------------------------------------
+   SIGNATURE: LIVE READOUT
+   The one loud element. Everything else stays quiet.
+   -------------------------------------------------------------- */
+.readout {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 18px;
+  margin-bottom: 22px;
+}
+.readout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--concrete);
+  border: 1px solid var(--concrete);
+}
+.cell {
+  background: var(--paper);
+  padding: 12px 14px;
+}
+.cell dt {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5C6570;
+  margin-bottom: 5px;
+}
+.cell dd {
+  margin: 0;
+  font-size: clamp(19px, 2.6vw, 27px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.cell dd small { font-size: 0.55em; font-weight: 500; color: #5C6570; }
+
+/* The active breakpoint is the number people actually came for. */
+.cell--wide { grid-column: 1 / -1; }
+.cell--wide dd {
+  font-family: var(--mono);
+  font-size: clamp(15px, 2vw, 20px);
+  font-weight: 700;
+}
+
+@keyframes flash { from { background: var(--signal); } to { background: var(--paper); } }
+.cell.changed { animation: flash 420ms ease-out; }
+
+/* --------------------------------------------------------------
+   TOUCH TARGET RULER
+   -------------------------------------------------------------- */
+.targets { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+.target {
+  flex: 1 1 150px;
+  border: 2px solid var(--ink-3);
+  background: var(--ink-2);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.target span {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--concrete);
+}
+.target--min { height: 44px; }
+.target--rec { height: 60px; border-color: var(--signal); }
+.target--big { height: 72px; }
+.target:active { background: var(--ink-3); }
+.target:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+
+/* --------------------------------------------------------------
+   REFERENCE PANELS
+   -------------------------------------------------------------- */
+.panel {
+  border-top: 1px solid var(--ink-3);
+  padding-top: 16px;
+  margin-bottom: 18px;
+}
+.panel h2 {
+  font-size: 11px;
+  font-family: var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin: 0 0 10px;
+}
+.panel p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: #C6CBD2; max-width: 62ch; }
+.panel code { font-family: var(--mono); font-size: 0.9em; color: var(--paper); }
+
+.rows { font-family: var(--mono); font-size: 13px; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ink-2);
+}
+.row b { font-weight: 600; color: var(--paper); }
+.row var { color: var(--concrete); font-style: normal; text-align: right; }
+.row[data-active="true"] b,
+.row[data-active="true"] var { color: var(--signal); }
+
+pre {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  background: #0A1422;
+  border-left: 3px solid var(--signal);
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 0;
+  color: #C6CBD2;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* --------------------------------------------------------------
+   SAFE-AREA HATCH OVERLAY
+   Toggled on to make the insets physically visible on device.
+   -------------------------------------------------------------- */
+.hatch { position: fixed; z-index: 90; pointer-events: none; display: none;
+  background: repeating-linear-gradient(45deg,
+    rgba(240,196,32,.85) 0 6px, rgba(16,30,51,.5) 6px 12px); }
+body.show-safe .hatch { display: block; }
+.hatch--t { top: 0; left: 0; right: 0; height: var(--sat); }
+.hatch--b { bottom: 0; left: 0; right: 0; height: var(--sab); }
+.hatch--l { top: 0; bottom: 0; left: 0; width: var(--sal); }
+.hatch--r { top: 0; bottom: 0; right: 0; width: var(--sar); }
+
+.toggle {
+  position: fixed;
+  z-index: 100;
+  right: calc(var(--sar) + 14px);
+  bottom: calc(var(--sab) + 14px);
+  height: 52px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 26px;
+  background: var(--signal);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0,0,0,.45);
+}
+.toggle:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+
+/* ==============================================================
+   MEDIA QUERIES
+   Mobile-first. The ::after content on body is the machine-readable
+   label the JS reads back — CSS stays the single source of truth
+   for which breakpoint is live.
+   ============================================================== */
+
+/* iPhone SE — the floor. Design here or it breaks here. */
+body::after { content: "xs / 320–374 · below SE"; display: none; }
+
+@media (min-width: 375px) {
+  body::after { content: "sm / 375–389 · iPhone SE, 13 mini"; }
+}
+
+/* iPhone 12–16 base. Primary phone target. */
+@media (min-width: 390px) {
+  body::after { content: "md / 390–429 · iPhone 12–16 base"; }
+  :root { --gutter: 20px; }
+}
+
+/* iPhone Plus / Pro Max */
+@media (min-width: 430px) {
+  body::after { content: "lg / 430–767 · iPhone Plus, Pro Max"; }
+}
+
+/* Small tablets and iPad portrait-in-Split-View */
+@media (min-width: 768px) {
+  body::after { content: "tablet / 768–809 · split view"; }
+  :root { --gutter: 28px; }
+  .readout-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* iPad 10.2" portrait through iPad Pro 11" portrait */
+@media (min-width: 810px) {
+  body::after { content: "ipad-port / 810–1023 · iPad portrait"; }
+  :root { --gutter: 36px; --tap: 66px; }
+  .panel p { font-size: 17px; }
+}
+
+/* iPad 13" portrait / iPad 10.2" landscape */
+@media (min-width: 1024px) {
+  body::after { content: "ipad-land / 1024–1179 · iPad 13\" portrait, 10.2\" landscape"; }
+  :root { --gutter: 44px; }
+  .readout-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* iPad Air 11" landscape — the primary kiosk canvas */
+@media (min-width: 1180px) {
+  body::after { content: "kiosk / 1180–1365 · iPad Air 11\" landscape ★ primary"; }
+  :root { --gutter: 48px; }
+}
+
+/* iPad Pro 13" landscape — ceiling */
+@media (min-width: 1366px) {
+  body::after { content: "kiosk-xl / 1366+ · iPad Pro 13\" landscape"; }
+}
+
+/* ORIENTATION — landscape phones get squeezed vertically, so the
+   readout goes wide and the gutters shrink. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --gutter: 14px; }
+  .readout-grid { grid-template-columns: repeat(4, 1fr); }
+  .cell dd { font-size: 17px; }
+}
+
+/* TOUCH vs POINTER — no hover states on a kiosk. A stuck :hover
+   after a tap looks like a bug to the person standing there. */
+@media (hover: hover) and (pointer: fine) {
+  .target:hover { background: var(--ink-3); border-color: var(--signal); }
+  .toggle:hover { filter: brightness(1.08); }
+}
+@media (pointer: coarse) {
+  :root { --tap: 66px; }
+  .target--min { height: 48px; } /* 44 is the floor, not the plan */
+}
+
+/* INSTALLED vs BROWSER TAB — safe to show kiosk-only chrome here. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .browser-only { display: none; }
+}
+@media (display-mode: browser) {
+  .standalone-only { display: none; }
+}
+
+/* HIGH DPI — swap in @2x/@3x raster; vectors need nothing. */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .masthead { border-bottom-width: 2px; }
+}
+
+/* DARK MODE — a wall kiosk in a lit room usually wants one fixed
+   appearance, but respect the setting if the device dims. */
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #0A1422; --ink-2: #14243B; --paper: #E4E6E1; }
+}
+
+/* REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* HIGH CONTRAST */
+@media (prefers-contrast: more) {
+  .panel p { color: var(--paper); }
+  .row var { color: var(--paper); }
+}
+</style>
+</head>
+<body>
+
+<!-- Safe-area hatch overlay -->
+<div class="hatch hatch--t"></div>
+<div class="hatch hatch--r"></div>
+<div class="hatch hatch--b"></div>
+<div class="hatch hatch--l"></div>
+
+<!-- Hidden probe: the only way to read env() values from JS is to
+     apply them as padding somewhere and measure the result. -->
+<div id="probe" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:0;
+     padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);
+     padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);
+     visibility:hidden;pointer-events:none;"></div>
+
+<div class="shell">
+
+  <header class="masthead">
+    <h1>Kiosk shell</h1>
+    <span class="mode" id="modeBadge" data-standalone="false">browser tab</span>
+  </header>
+
+  <!-- SIGNATURE ELEMENT -->
+  <section class="readout" aria-label="Live device readout">
+    <dl class="readout-grid" id="grid">
+      <div class="cell"><dt>Viewport</dt><dd id="vp">1919 × 1169</dd></div>
+      <div class="cell"><dt>Screen</dt><dd id="scr">2056 × 1329</dd></div>
+      <div class="cell"><dt>1dvh</dt><dd id="dvh">11.69px</dd></div>
+      <div class="cell"><dt>Pixel ratio</dt><dd id="dpr">2×</dd></div>
+      <div class="cell"><dt>Safe top</dt><dd id="st">0<small>pt</small></dd></div>
+      <div class="cell"><dt>Safe bottom</dt><dd id="sb">0<small>pt</small></dd></div>
+      <div class="cell"><dt>Safe left</dt><dd id="sl">0<small>pt</small></dd></div>
+      <div class="cell"><dt>Safe right</dt><dd id="sr">0<small>pt</small></dd></div>
+      <div class="cell cell--wide"><dt>Active breakpoint</dt><dd id="bp">kiosk-xl / 1366+ · iPad Pro 13" landscape</dd></div>
+    </dl>
+  </section>
+
+  <!-- TOUCH TARGETS -->
+  <section class="panel">
+    <h2>Touch targets</h2>
+    <p>Press each one. 44pt is Apple's minimum, not a target. For a wall-mounted
+       screen someone jabs at while standing, 60pt is the working size and 72pt
+       is what you want if gloves are in play.</p>
+    <div class="targets">
+      <button class="target target--min">44pt <span>minimum</span></button>
+      <button class="target target--rec">60pt <span>kiosk</span></button>
+      <button class="target target--big">72pt <span>gloves</span></button>
+    </div>
+  </section>
+
+  <!-- BREAKPOINT TABLE -->
+  <section class="panel">
+    <h2>Breakpoints</h2>
+    <p>The live row is highlighted. Resize a desktop window to walk through them,
+       or rotate the device.</p>
+    <div class="rows" id="bpRows">
+      <div class="row" data-min="0" data-active="false">   <b>xs</b>         <var>320–374 · below SE</var></div>
+      <div class="row" data-min="375" data-active="false"> <b>sm</b>         <var>375 · SE, 13 mini</var></div>
+      <div class="row" data-min="390" data-active="false"> <b>md</b>         <var>390 · iPhone 12–16</var></div>
+      <div class="row" data-min="430" data-active="false"> <b>lg</b>         <var>430 · Plus, Pro Max</var></div>
+      <div class="row" data-min="768" data-active="false"> <b>tablet</b>     <var>768 · split view</var></div>
+      <div class="row" data-min="810" data-active="false"> <b>ipad-port</b>  <var>810–834 · iPad portrait</var></div>
+      <div class="row" data-min="1024" data-active="false"><b>ipad-land</b>  <var>1024 · 13" portrait</var></div>
+      <div class="row" data-min="1180" data-active="false"><b>kiosk</b>      <var>1180 · Air 11" landscape</var></div>
+      <div class="row" data-min="1366" data-active="true"><b>kiosk-xl</b>   <var>1366 · Pro 13" landscape</var></div>
+    </div>
+  </section>
+
+  <!-- MANIFEST -->
+  <section class="panel">
+    <h2>manifest.webmanifest</h2>
+    <p>Save alongside this file. <code>display: fullscreen</code> hides even the
+       status bar on Android; iOS ignores it and uses the meta tag above instead.</p>
+    <pre class="selectable">{
+  "name": "Kiosk",
+  "short_name": "Kiosk",
+  "start_url": "/?source=kiosk",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#101E33",
+  "theme_color": "#101E33",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512",
+      "type": "image/png", "purpose": "maskable" }
+  ]
+}</pre>
+  </section>
+
+  <!-- DEPLOYMENT -->
+  <section class="panel">
+    <h2>Before it ships</h2>
+    <p><b>Lock the device.</b> Guided Access (Settings → Accessibility → Guided
+       Access, triple-click side button) for a single iPad. Single App Mode via
+       Apple Configurator or MDM for a fleet. Without this, someone swipes home
+       inside ten minutes.</p>
+    <p><b>Disable idle sleep</b> in Settings → Display &amp; Brightness → Auto-Lock →
+       Never, and keep the device on power.</p>
+    <p><b>Service worker.</b> Cache-first for the shell so a dropped network shows
+       your UI rather than the Safari offline page.</p>
+    <p class="browser-only"><b>You're in a browser tab.</b> Add to Home Screen and
+       relaunch — the safe-area numbers above will change, and that difference is
+       the whole reason to test on device.</p>
+    <p class="standalone-only"><b>Running standalone.</b> These safe-area values are
+       the real ones your layout has to live inside.</p>
+  </section>
+
+</div>
+
+<button class="toggle" id="toggle" aria-pressed="false">Show safe areas</button>
+
+<script>
+(function () {
+  var probe = document.getElementById('probe');
+  var out = {
+    vp: document.getElementById('vp'),
+    scr: document.getElementById('scr'),
+    dvh: document.getElementById('dvh'),
+    dpr: document.getElementById('dpr'),
+    st: document.getElementById('st'),
+    sb: document.getElementById('sb'),
+    sl: document.getElementById('sl'),
+    sr: document.getElementById('sr'),
+    bp: document.getElementById('bp')
+  };
+  var prev = {};
+
+  function set(key, value) {
+    var el = out[key];
+    if (!el) return;
+    var small = el.querySelector('small');
+    var suffix = small ? small.outerHTML : '';
+    if (prev[key] !== value) {
+      el.innerHTML = value + suffix;
+      var cell = el.closest('.cell');
+      if (cell && prev[key] !== undefined) {
+        cell.classList.remove('changed');
+        void cell.offsetWidth;
+        cell.classList.add('changed');
+      }
+      prev[key] = value;
+    }
+  }
+
+  function inset(side) {
+    var v = parseFloat(getComputedStyle(probe)['padding' + side]) || 0;
+    return Math.round(v);
+  }
+
+  function readBreakpoint() {
+    // Read the label CSS itself assigned — CSS stays authoritative.
+    var raw = getComputedStyle(document.body, '::after').content || '';
+    return raw.replace(/^["']|["']$/g, '').replace(/\\"/g, '"') || 'unknown';
+  }
+
+  function isStandalone() {
+    return window.navigator.standalone === true ||
+           window.matchMedia('(display-mode: standalone)').matches ||
+           window.matchMedia('(display-mode: fullscreen)').matches;
+  }
+
+  function update() {
+    var w = window.innerWidth, h = window.innerHeight;
+    set('vp', w + ' × ' + h);
+    set('scr', screen.width + ' × ' + screen.height);
+    set('dvh', (h / 100).toFixed(2) + 'px');
+    set('dpr', (window.devicePixelRatio || 1) + '×');
+    set('st', inset('Top'));
+    set('sb', inset('Bottom'));
+    set('sl', inset('Left'));
+    set('sr', inset('Right'));
+    set('bp', readBreakpoint());
+
+    var rows = document.querySelectorAll('#bpRows .row');
+    var activeIdx = 0;
+    rows.forEach(function (r, i) {
+      if (w >= parseInt(r.dataset.min, 10)) activeIdx = i;
+      r.dataset.active = 'false';
+    });
+    rows[activeIdx].dataset.active = 'true';
+
+    var badge = document.getElementById('modeBadge');
+    var standalone = isStandalone();
+    badge.dataset.standalone = standalone;
+    badge.textContent = standalone ? 'standalone' : 'browser tab';
+  }
+
+  // resize fires on rotation, Split View drag, and toolbar collapse.
+  ['resize', 'orientationchange', 'pageshow'].forEach(function (e) {
+    window.addEventListener(e, function () { setTimeout(update, 60); });
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', update);
+  }
+  update();
+
+  var toggle = document.getElementById('toggle');
+  toggle.addEventListener('click', function () {
+    var on = document.body.classList.toggle('show-safe');
+    toggle.setAttribute('aria-pressed', String(on));
+    toggle.textContent = on ? 'Hide safe areas' : 'Show safe areas';
+  });
+
+  // Kiosk hardening: block pinch-zoom and double-tap-to-zoom, which
+  // user-scalable=no no longer prevents in modern iOS Safari.
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  var lastTap = 0;
+  document.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    if (now - lastTap < 320) e.preventDefault();
+    lastTap = now;
+  }, { passive: false });
+})();
+</script>
+
+
+<div id="extension-pddjl"></div></body></html>

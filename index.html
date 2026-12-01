@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#E6EAF1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0C1729" media="(prefers-color-scheme: dark)">
+  <title>Tools — small pages for testing real screens</title>
+  <meta name="description" content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://tools.mclachlan.se/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tools">
+  <meta property="og:title" content="Tools — small pages for testing real screens">
+  <meta property="og:description" content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
+  <meta property="og:url" content="https://tools.mclachlan.se/">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Tools — small pages for testing real screens">
+  <meta name="twitter:description" content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23101E33'/><rect x='8' y='8' width='16' height='16' rx='3' fill='none' stroke='%23F0C420' stroke-width='3' stroke-dasharray='4 3'/></svg>">
+
+  <!-- Set the theme before first paint so there's no flash. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) { }
+    })();
+  </script>
+
+  <style>
+    /* ============================================================
+     TOKENS
+     Glass needs something behind it to bend, so the page sits on
+     slow-moving colour fields: signal yellow, a clear blue and the
+     teal from the kiosk palette. Surfaces are translucent and lit
+     from above, with a highlight that follows the pointer.
+     ============================================================ */
+    :root {
+      --bg: #E6EAF1;
+      --text: #0E1A2E;
+      --muted: rgba(14, 26, 46, .62);
+      --glass: rgba(255, 255, 255, .42);
+      --glass-hi: rgba(255, 255, 255, .62);
+      --rim: rgba(255, 255, 255, .85);
+      --rim-low: rgba(255, 255, 255, .25);
+      --shade: rgba(30, 50, 90, .14);
+      --well: rgba(255, 255, 255, .38);
+      --blob-a: #F5CB2E;
+      --blob-b: #5B8CFF;
+      --blob-c: #3FB59A;
+      --blob-d: #FF8A7A;
+      --blob-alpha: .55;
+      --signal: #E0B000;
+      --focus: #2F6BFF;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0C1729;
+        --text: #EEF1F5;
+        --muted: rgba(238, 241, 245, .64);
+        --glass: rgba(40, 60, 95, .32);
+        --glass-hi: rgba(70, 95, 135, .40);
+        --rim: rgba(255, 255, 255, .30);
+        --rim-low: rgba(255, 255, 255, .06);
+        --shade: rgba(0, 0, 0, .40);
+        --well: rgba(255, 255, 255, .06);
+        --blob-alpha: .34;
+        --signal: #F0C420;
+        --focus: #F0C420;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0C1729;
+      --text: #EEF1F5;
+      --muted: rgba(238, 241, 245, .64);
+      --glass: rgba(40, 60, 95, .32);
+      --glass-hi: rgba(70, 95, 135, .40);
+      --rim: rgba(255, 255, 255, .30);
+      --rim-low: rgba(255, 255, 255, .06);
+      --shade: rgba(0, 0, 0, .40);
+      --well: rgba(255, 255, 255, .06);
+      --blob-alpha: .34;
+      --signal: #F0C420;
+      --focus: #F0C420;
+      color-scheme: dark;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 17px;
+      line-height: 1.47;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      padding:
+        calc(env(safe-area-inset-top, 0px) + 14px) calc(env(safe-area-inset-right, 0px) + clamp(16px, 5vw, 56px)) calc(env(safe-area-inset-bottom, 0px) + clamp(28px, 5vw, 56px)) calc(env(safe-area-inset-left, 0px) + clamp(16px, 5vw, 56px));
+      overflow-x: hidden;
+    }
+
+    /* ---------- Colour fields behind the glass ---------- */
+    .field {
+      position: fixed;
+      inset: -20vmax;
+      z-index: -1;
+      pointer-events: none;
+      filter: blur(70px) saturate(140%);
+      opacity: var(--blob-alpha);
+      transition: opacity .4s ease;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      animation: drift 38s ease-in-out infinite alternate;
+    }
+
+    .blob.a {
+      width: 52vmax;
+      height: 52vmax;
+      left: 8%;
+      top: 6%;
+      background: var(--blob-a);
+    }
+
+    .blob.b {
+      width: 60vmax;
+      height: 60vmax;
+      right: 0;
+      top: 20%;
+      background: var(--blob-b);
+      animation-duration: 46s;
+      animation-delay: -12s;
+    }
+
+    .blob.c {
+      width: 44vmax;
+      height: 44vmax;
+      left: 22%;
+      bottom: 0;
+      background: var(--blob-c);
+      animation-duration: 52s;
+      animation-delay: -24s;
+    }
+
+    .blob.d {
+      width: 30vmax;
+      height: 30vmax;
+      right: 24%;
+      top: 4%;
+      background: var(--blob-d);
+      animation-duration: 41s;
+      animation-delay: -6s;
+    }
+
+    @keyframes drift {
+      0% {
+        transform: translate(0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate(6vmax, -4vmax) scale(1.08);
+      }
+
+      100% {
+        transform: translate(-5vmax, 5vmax) scale(.94);
+      }
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* ============================================================
+     GLASS
+     Translucent fill, heavy blur, a bright top rim and a faint
+     bottom one, plus a specular spot that tracks the pointer.
+     ============================================================ */
+    .glass {
+      position: relative;
+      isolation: isolate;
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(28px) saturate(180%);
+      box-shadow:
+        inset 0 1px 0 var(--rim),
+        inset 0 -1px 0 var(--rim-low),
+        0 1px 2px var(--shade),
+        0 18px 40px -12px var(--shade);
+    }
+
+    /* Rim light: a gradient border that's brightest at the top-left. */
+    .glass::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(150deg, var(--rim) 0%, var(--rim-low) 38%, transparent 60%, var(--rim-low) 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Specular highlight, positioned by --mx / --my from JS. */
+    .glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(420px circle at var(--mx, 30%) var(--my, -10%),
+          rgba(255, 255, 255, .38), transparent 55%);
+      opacity: .55;
+      transition: opacity .3s ease;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* ============================================================
+     HEADER: a floating capsule
+     ============================================================ */
+    .bar {
+      position: sticky;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 6px 6px 20px;
+      border-radius: 999px;
+    }
+
+    .home {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      border-radius: 6px;
+    }
+
+    .home:hover {
+      opacity: .7;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Round icon button, same well as the switch. */
+    .icon-link {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      color: var(--text);
+      background: var(--well);
+      box-shadow: inset 0 1px 3px var(--shade), inset 0 0 0 1px var(--rim-low);
+      transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
+    }
+
+    .icon-link:hover {
+      background: var(--glass-hi);
+    }
+
+    .icon-link:active {
+      transform: scale(.92);
+      transition-duration: .12s;
+    }
+
+    .icon-link svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    /* iOS-style switch, itself made of glass. */
+    .switch {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      width: 92px;
+      height: 44px;
+      padding: 4px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--well);
+      box-shadow: inset 0 1px 3px var(--shade), inset 0 0 0 1px var(--rim-low);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .switch svg {
+      position: relative;
+      z-index: 1;
+      width: 18px;
+      height: 18px;
+      justify-self: center;
+      opacity: .5;
+      transition: opacity .3s ease;
+    }
+
+    .switch .knob {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 42px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--glass-hi);
+      -webkit-backdrop-filter: blur(10px) saturate(200%);
+      backdrop-filter: blur(10px) saturate(200%);
+      box-shadow:
+        inset 0 1px 0 var(--rim),
+        0 2px 8px var(--shade);
+      transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), width .2s ease;
+    }
+
+    .switch:active .knob {
+      width: 48px;
+    }
+
+    .switch[aria-checked="true"] .knob {
+      transform: translateX(42px);
+    }
+
+    .switch[aria-checked="true"]:active .knob {
+      transform: translateX(36px);
+    }
+
+    .switch[aria-checked="false"] .sun,
+    .switch[aria-checked="true"] .moon {
+      opacity: 1;
+    }
+
+    /* ============================================================
+     HERO
+     ============================================================ */
+    .hero {
+      padding: clamp(64px, 12vw, 140px) 0 clamp(44px, 7vw, 84px);
+    }
+
+    .wordmark {
+      position: relative;
+      display: inline-block;
+      font-size: clamp(88px, 21vw, 232px);
+      font-weight: 800;
+      line-height: .84;
+      letter-spacing: -0.06em;
+      padding: .08em .12em .14em .07em;
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 62%, transparent) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* The measuring frame from the size-box tool, drawn around the word. */
+    .wordmark::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 1.5px dashed var(--signal);
+      pointer-events: none;
+      animation: measure .7s .2s ease-out both;
+    }
+
+    .tick {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0;
+      line-height: 1;
+      color: var(--muted);
+      -webkit-text-fill-color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      animation: settle .4s .7s ease-out both;
+    }
+
+    .tick-w {
+      top: calc(100% + 12px);
+      left: 4px;
+    }
+
+    .tick-h {
+      top: 8px;
+      left: calc(100% + 12px);
+    }
+
+    .lede {
+      margin-top: clamp(44px, 6vw, 64px);
+      max-width: 32ch;
+      font-size: clamp(20px, 2.3vw, 26px);
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* ============================================================
+     GRID
+     ============================================================ */
+    .grid {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+      gap: clamp(14px, 2vw, 22px);
+    }
+
+    .tool {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100%;
+      padding: 10px;
+      border-radius: 34px;
+      color: inherit;
+      text-decoration: none;
+      transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease;
+      will-change: transform;
+    }
+
+    .tool:hover {
+      transform: translateY(-3px);
+    }
+
+    .tool:hover::before {
+      opacity: 1;
+    }
+
+    .tool:active {
+      transform: scale(.98);
+      transition-duration: .15s;
+    }
+
+    .tool:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 4px;
+    }
+
+    /* Inset well that holds the live reading. Its radius is the card's
+     radius minus the card's padding, so the corners stay concentric. */
+    .reading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 164px;
+      padding: 22px 22px 20px;
+      border-radius: 24px;
+      background: var(--well);
+      box-shadow: inset 0 1px 2px var(--shade), inset 0 0 0 1px var(--rim-low);
+    }
+
+    .value {
+      font-size: clamp(40px, 6vw, 58px);
+      font-weight: 700;
+      line-height: .96;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .unit {
+      display: block;
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--muted);
+    }
+
+    /* Glass bubble for each tool's icon. */
+    .glyph {
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      color: var(--text);
+    }
+
+    .glyph svg {
+      width: 34px;
+      height: 34px;
+      display: block;
+      overflow: visible;
+    }
+
+    .glyph .accent {
+      color: var(--signal);
+    }
+
+    .glyph .aa {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .phone {
+      transition: transform .6s cubic-bezier(.34, 1.56, .64, 1);
+      transform-origin: 50% 50%;
+    }
+
+    .is-landscape .phone {
+      transform: rotate(-90deg);
+    }
+
+    .body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 20px 14px 14px;
+    }
+
+    .name {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .desc {
+      color: var(--muted);
+      max-width: 46ch;
+    }
+
+    /* A small glass pill, like a button on a Liquid Glass sheet. */
+    .open {
+      align-self: flex-start;
+      margin-top: auto;
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 18px;
+      margin-block-start: 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 15px;
+      background: var(--glass-hi);
+      box-shadow: inset 0 1px 0 var(--rim), 0 1px 3px var(--shade);
+      transition: background-color .2s ease;
+    }
+
+    .tool:hover .open {
+      background: var(--signal);
+      color: #0E1A2E;
+    }
+
+    /* ============================================================
+     FOOTER
+     ============================================================ */
+    .foot {
+      margin-top: clamp(40px, 7vw, 80px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      border-radius: 26px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .foot a {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .foot a:hover {
+      opacity: .7;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    @keyframes measure {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes settle {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* Browsers without backdrop-filter get a more solid fill. */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .glass {
+        background: color-mix(in srgb, var(--bg) 82%, white 18%);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .tick-h {
+        display: none;
+      }
+
+      .reading {
+        min-height: 136px;
+      }
+
+      .tool {
+        border-radius: 30px;
+      }
+
+      .reading {
+        border-radius: 20px;
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .glass {
+        background: color-mix(in srgb, var(--bg) 88%, white 12%);
+      }
+
+      .field {
+        opacity: calc(var(--blob-alpha) * .4);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="field" aria-hidden="true">
+    <div class="blob a"></div>
+    <div class="blob b"></div>
+    <div class="blob c"></div>
+    <div class="blob d"></div>
+  </div>
+
+  <div class="wrap">
+
+    <header class="bar glass">
+      <a class="home" href="https://tools.mclachlan.se">tools.mclachlan.se</a>
+      <div class="actions">
+        <a class="icon-link" href="https://github.com/lasseitorp/tools" aria-label="Source on GitHub"
+          title="Source on GitHub">
+          <!-- To use GitHub's official mark, replace this <svg> with the one from github.com/logos -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="6" cy="5" r="2.2" />
+            <circle cx="6" cy="19" r="2.2" />
+            <circle cx="18" cy="8" r="2.2" />
+            <path d="M6 7.2v9.6M18 10.2c0 4-5 3.6-10.6 7.3" />
+          </svg>
+        </a>
+        <button class="switch" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
+          <span class="knob" aria-hidden="true"></span>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2" />
+            <path
+              d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+          </svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1 class="wordmark" id="wordmark">Tools<span class="tick tick-w" id="tickW" aria-hidden="true"></span><span
+          class="tick tick-h" id="tickH" aria-hidden="true"></span></h1>
+      <p class="lede">Small pages for checking how things look and behave on real screens. Open one on the device you’re
+        testing.</p>
+    </section>
+
+    <main>
+      <ul class="grid">
+
+        <li>
+          <a class="tool glass" href="viewport-reference/index.html">
+            <div class="reading">
+              <div class="value"><span id="bpName">md</span><span class="unit" id="bpMeta">390 breakpoint, 2× pixel
+                  ratio</span></div>
+              <div class="glyph glass" aria-hidden="true">
+                <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                  <rect x="2" y="5" width="30" height="24" rx="4" />
+                  <rect class="accent" x="7" y="10" width="20" height="14" rx="2" stroke-dasharray="3 2.5" />
+                </svg>
+              </div>
+            </div>
+            <div class="body">
+              <h2 class="name">Viewport reference</h2>
+              <p class="desc">A kiosk shell that reads out viewport, screen size, pixel ratio and safe-area insets live,
+                with touch-target sizes, breakpoints and a ready-made web manifest.</p>
+              <span class="open">Open viewport reference</span>
+            </div>
+          </a>
+        </li>
+
+        <li>
+          <a class="tool glass" href="size-box/index.html">
+            <div class="reading">
+              <div class="value"><span id="sizeVal">0 × 0</span><span class="unit" id="sizeMeta">CSS pixels, this
+                  window</span></div>
+              <div class="glyph glass" aria-hidden="true">
+                <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <rect class="accent" x="3" y="3" width="28" height="28" rx="4" stroke-dasharray="4 3" />
+                  <path d="M10 17h14M10 17l4-4M10 17l4 4M24 17l-4-4M24 17l-4 4" />
+                </svg>
+              </div>
+            </div>
+            <div class="body">
+              <h2 class="name">Size box</h2>
+              <p class="desc">One big readout of the window’s width and height, its orientation and pixel ratio. Updates
+                as you resize or rotate.</p>
+              <span class="open">Open size box</span>
+            </div>
+          </a>
+        </li>
+
+        <li>
+          <a class="tool glass" href="portrait-only/index.html" id="portraitCard">
+            <div class="reading">
+              <div class="value"><span id="orientVal">Portrait</span><span class="unit" id="orientMeta">Showing the
+                  app</span></div>
+              <div class="glyph glass" aria-hidden="true">
+                <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <g class="phone">
+                    <rect x="10" y="2" width="14" height="30" rx="3.5" />
+                    <path class="accent" d="M15 27.5h4" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <div class="body">
+              <h2 class="name">Portrait only</h2>
+              <p class="desc">A pattern for phone apps that only work upright. Turn a phone sideways and it swaps to a
+                “please rotate” screen, while tablets stay untouched.</p>
+              <span class="open">Open portrait only</span>
+            </div>
+          </a>
+        </li>
+
+        <li>
+          <a class="tool glass" href="contrast-checker/index.html">
+            <div class="reading">
+              <div class="value"><span id="contrastVal">0 : 1</span><span class="unit" id="contrastMeta">This page’s
+                  text on its background</span></div>
+              <div class="glyph glass" aria-hidden="true"><span class="aa">Aa</span></div>
+            </div>
+            <div class="body">
+              <h2 class="name">Contrast checker</h2>
+              <p class="desc">Pick a text colour and a background and see the WCAG contrast ratio, which levels it
+                passes, and the nearest colour that would pass.</p>
+              <span class="open">Open contrast checker</span>
+            </div>
+          </a>
+        </li>
+
+      </ul>
+    </main>
+
+    <footer class="foot glass">
+      <span>Readings above are measured from your screen right now.</span>
+      <a href="https://github.com/lasseitorp/tools">Source on GitHub</a>
+    </footer>
+
+  </div>
+
+  <!-- Hidden probe: env() values can only be read from JS by applying
+     them as padding and measuring the result. -->
+  <div id="probe" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);"></div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var toggle = document.getElementById('themeToggle');
+      var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function currentTheme() {
+        var set = root.getAttribute('data-theme');
+        if (set === 'light' || set === 'dark') return set;
+        return systemDark.matches ? 'dark' : 'light';
+      }
+
+      function syncToggle() {
+        var theme = currentTheme();
+        toggle.setAttribute('aria-checked', String(theme === 'dark'));
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          m.setAttribute('content', theme === 'dark' ? '#0C1729' : '#E6EAF1');
+        });
+        measureContrast();
+      }
+
+      toggle.addEventListener('click', function () {
+        var next = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) { }
+        syncToggle();
+      });
+      systemDark.addEventListener('change', syncToggle);
+
+      /* ---------- Specular highlight follows the pointer ---------- */
+      var glassEls = document.querySelectorAll('.glass');
+      var raf = 0, px = 0, py = 0;
+      function paintLight() {
+        raf = 0;
+        glassEls.forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          el.style.setProperty('--mx', (px - r.left) + 'px');
+          el.style.setProperty('--my', (py - r.top) + 'px');
+        });
+      }
+      addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        px = e.clientX; py = e.clientY;
+        if (!raf) raf = requestAnimationFrame(paintLight);
+      }, { passive: true });
+
+      /* ---------- Contrast: this page's own text vs background ---------- */
+      function parseColor(str) {
+        var m = str.match(/\d+(\.\d+)?/g);
+        return m ? m.slice(0, 3).map(Number) : [0, 0, 0];
+      }
+      function luminance(rgb) {
+        var c = rgb.map(function (v) {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      }
+      function measureContrast() {
+        var cs = getComputedStyle(document.documentElement);
+        var csText = getComputedStyle(document.body);
+        var a = luminance(parseColor(csText.color));
+        var b = luminance(parseColor(cs.backgroundColor));
+        var ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        var level = ratio >= 7 ? 'passes AAA' : ratio >= 4.5 ? 'passes AA' : ratio >= 3 ? 'passes AA large' : 'fails';
+        document.getElementById('contrastVal').textContent = ratio.toFixed(2) + ' : 1';
+        document.getElementById('contrastMeta').textContent =
+          'This page’s ' + currentTheme() + ' theme ' + level;
+      }
+
+      /* ---------- Viewport, orientation, breakpoints ---------- */
+      var breakpoints = [
+        [1366, 'kiosk-xl', '1366+'],
+        [1180, 'kiosk', '1180'],
+        [1024, 'ipad-land', '1024'],
+        [810, 'ipad-port', '810–834'],
+        [768, 'tablet', '768'],
+        [430, 'lg', '430'],
+        [390, 'md', '390'],
+        [375, 'sm', '375'],
+        [0, 'xs', '320–374']
+      ];
+      var phoneLandscape = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+      var probe = document.getElementById('probe');
+      var wordmark = document.getElementById('wordmark');
+
+      function measure() {
+        var w = window.innerWidth, h = window.innerHeight;
+        var dpr = Math.round(window.devicePixelRatio * 100) / 100;
+
+        document.getElementById('sizeVal').textContent = w + ' × ' + h;
+        document.getElementById('sizeMeta').textContent =
+          (w > h ? 'Landscape' : 'Portrait') + ' window in CSS pixels';
+
+        var bp = breakpoints.find(function (b) { return w >= b[0]; });
+        var ps = getComputedStyle(probe);
+        var safeTop = parseFloat(ps.paddingTop) || 0;
+        var safeBottom = parseFloat(ps.paddingBottom) || 0;
+        document.getElementById('bpName').textContent = bp[1];
+        document.getElementById('bpMeta').textContent =
+          bp[2] + ' breakpoint, ' + dpr + '× pixel ratio' +
+          (safeTop || safeBottom ? ', safe area ' + safeTop + '/' + safeBottom + ' pt' : '');
+
+        var landscape = w > h;
+        document.getElementById('portraitCard').classList.toggle('is-landscape', landscape);
+        document.getElementById('orientVal').textContent = landscape ? 'Landscape' : 'Portrait';
+        document.getElementById('orientMeta').textContent = phoneLandscape.matches
+          ? 'The tool would ask you to rotate'
+          : landscape ? 'Wide enough to show the app' : 'The tool would show the app';
+
+        var r = wordmark.getBoundingClientRect();
+        document.getElementById('tickW').textContent = Math.round(r.width) + ' px';
+        document.getElementById('tickH').textContent = Math.round(r.height) + ' px';
+      }
+
+      addEventListener('resize', measure);
+      addEventListener('orientationchange', function () { setTimeout(measure, 100); });
+
+      measure();
+      syncToggle();
+    })();
+  </script>
+</body>
+
+</html>

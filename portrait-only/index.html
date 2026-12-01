@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Portrait only — rotate-your-phone screen pattern</title>
+<meta name="description" content="A pattern for phone web apps that only work upright: turn a phone sideways and it swaps to a “please rotate” screen, while tablets stay untouched.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tools.mclachlan.se/portrait-only/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tools">
+<meta property="og:title" content="Portrait only — rotate-your-phone screen pattern">
+<meta property="og:description" content="A pattern for phone web apps that only work upright: turn a phone sideways and it swaps to a “please rotate” screen, while tablets stay untouched.">
+<meta property="og:url" content="https://tools.mclachlan.se/portrait-only/">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Portrait only — rotate-your-phone screen pattern">
+<meta name="twitter:description" content="A pattern for phone web apps that only work upright: turn a phone sideways and it swaps to a “please rotate” screen, while tablets stay untouched.">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+
+  body {
+    min-height: 100dvh;
+    background: #101E33;
+    color: #EAEBE6;
+    font-family: -apple-system, system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Shared safe-area padding for both screens */
+  .screen {
+    min-height: 100dvh;
+    padding: calc(env(safe-area-inset-top) + 24px)
+             calc(env(safe-area-inset-right) + 24px)
+             calc(env(safe-area-inset-bottom) + 24px)
+             calc(env(safe-area-inset-left) + 24px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+  }
+
+  /* ---- MAIN (portrait) ---- */
+  .app h1 {
+    font-size: clamp(28px, 8vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .app p { color: #A8ADB5; font-size: 16px; line-height: 1.5; max-width: 30ch; }
+  .app .dims {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    color: #F0C420;
+    letter-spacing: 0.08em;
+  }
+
+  /* ---- ROTATE NOTICE (landscape) ---- */
+  .rotate { display: none; }
+  .rotate svg { width: 76px; height: 76px; stroke: #F0C420; }
+  .rotate h2 { font-size: 24px; font-weight: 750; }
+  .rotate p { color: #A8ADB5; font-size: 15px; max-width: 28ch; }
+
+  @keyframes tip {
+    0%, 55%, 100% { transform: rotate(0deg); }
+    75%, 90%      { transform: rotate(-90deg); }
+  }
+  .rotate svg { animation: tip 2.8s ease-in-out infinite; }
+
+  /* ================================================================
+     THE SWITCH
+     max-height, not max-width — in landscape the width is the long
+     side, so a width query misses big iPhones and catches iPads.
+     Phone landscape heights: 375–430. iPad landscape: 768+.
+     ================================================================ */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .app    { display: none; }
+    .rotate { display: flex; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rotate svg { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Main app. Stays in the DOM so nothing is lost on rotation. -->
+  <main class="screen app" id="app" aria-hidden="false">
+    <h1>Your app</h1>
+    <p>This is the portrait design. Rotate the phone to see the fallback.</p>
+    <div class="dims" id="dims">1919 × 1169</div>
+  </main>
+
+  <!-- Landscape fallback -->
+  <div class="screen rotate" id="rotate" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7" y="2" width="10" height="20" rx="2"></rect>
+      <line x1="10.5" y1="19" x2="13.5" y2="19"></line>
+    </svg>
+    <h2>Please rotate your phone</h2>
+    <p>This app is designed for portrait. Turn the device upright to continue.</p>
+  </div>
+
+<script>
+  var mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+
+  function sync() {
+    var landscape = mq.matches;
+    // Keep screen readers and tab order in step with what's visible.
+    document.getElementById('app').setAttribute('aria-hidden', String(landscape));
+    document.getElementById('rotate').setAttribute('aria-hidden', String(!landscape));
+
+    document.getElementById('dims').textContent =
+      window.innerWidth + ' × ' + window.innerHeight;
+  }
+
+  mq.addEventListener('change', sync);
+  addEventListener('resize', sync);
+  sync();
+</script>
+
+
+<div id="extension-pddjl"></div></body></html>
