@@ -620,8 +620,8 @@
 /* ============================================================
    BACK TO TOOLS
    A Liquid Glass pill matching the landing page: translucent
-   fill, heavy blur, a rim lit from the top-left and a specular
-   spot that follows the pointer. data-tone picks dark or light
+   fill, heavy blur and a rim lit from the top-left. data-tone
+   picks dark or light
    glass to suit the page behind it.
    --bh-clear is the space the button takes up from the top of the
    viewport, for pages that need to keep content clear of it.
@@ -696,20 +696,6 @@
   z-index: 2;
 }
 
-/* Specular highlight, positioned by --mx / --my from JS. */
-.back-home::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border-radius: inherit;
-  background: radial-gradient(120px circle at var(--mx, 30%) var(--my, -20%), rgba(255, 255, 255, .38), transparent 60%);
-  opacity: .6;
-  pointer-events: none;
-  z-index: -1;
-}
-
 .back-home svg {
   width: 20px;
   height: 20px;
@@ -746,32 +732,6 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
   <span>Tools</span>
 </a>
-<script>
-  /* Specular highlight follows the mouse. The button is fixed, so its
-     rect only changes on resize; updates are batched to one per frame
-     and skipped while the pointer is beyond the highlight's reach. */
-  (function () {
-    var back = document.querySelector('.back-home');
-    var REACH = 120, rect, x = 0, y = 0, raf = 0, wasNear = false;
-    function measure() { rect = back.getBoundingClientRect(); }
-    function paint() {
-      raf = 0;
-      var near = x > rect.left - REACH && x < rect.right + REACH &&
-                 y > rect.top - REACH && y < rect.bottom + REACH;
-      if (!near && !wasNear) return;
-      wasNear = near;
-      back.style.setProperty('--mx', (x - rect.left) + 'px');
-      back.style.setProperty('--my', (y - rect.top) + 'px');
-    }
-    measure();
-    addEventListener('resize', measure);
-    addEventListener('pointermove', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      x = e.clientX; y = e.clientY;
-      if (!raf) raf = requestAnimationFrame(paint);
-    }, { passive: true });
-  })();
-</script>
 
   <div class="app">
     <div class="eyebrow">Contrast Checker</div>
