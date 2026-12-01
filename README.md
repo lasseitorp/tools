@@ -32,7 +32,16 @@ Each tool is a single self-contained HTML file with inline CSS and JavaScript. T
 
 ## Run it locally
 
-Serve the folder with any static file server, then open http://localhost:8000:
+With [DDEV](https://ddev.com), start the site and open it in your browser:
+
+```sh
+ddev start
+ddev launch
+```
+
+It runs at https://tools.ddev.site. To open a page directly, add its path, for example `ddev launch /size-box/`. Stop it with `ddev stop`.
+
+Without DDEV, serve the folder with any static file server, then open http://localhost:8000:
 
 ```sh
 python3 -m http.server 8000
