@@ -818,6 +818,28 @@
           </a>
         </li>
 
+        <li>
+          <a class="tool glass" href="media-features/">
+            <div class="reading">
+              <div class="value"><span id="mediaVal">—</span><span class="unit" id="mediaMeta">What this device tells
+                  CSS</span></div>
+              <div class="glyph glass" aria-hidden="true">
+                <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M3 9h6M17 9h14M3 25h14M25 25h6" />
+                  <circle cx="13" cy="9" r="4" />
+                  <circle class="accent" cx="21" cy="25" r="4" />
+                </svg>
+              </div>
+            </div>
+            <div class="body">
+              <h2 class="name">Media features</h2>
+              <p class="desc">A live readout of what this device reports to CSS: dark mode, reduced motion,
+                contrast, pointer and hover, colour gamut, HDR and display mode.</p>
+              <span class="open">Open media features</span>
+            </div>
+          </a>
+        </li>
+
       </ul>
     </main>
 
@@ -930,6 +952,25 @@
         document.getElementById('tickW').textContent = Math.round(r.width) + ' px';
         document.getElementById('tickH').textContent = Math.round(r.height) + ' px';
       }
+
+      /* ---------- Media features: the system scheme, pointer and gamut ---------- */
+      var mediaQueries = {
+        dark: window.matchMedia('(prefers-color-scheme: dark)'),
+        coarse: window.matchMedia('(pointer: coarse)'),
+        p3: window.matchMedia('(color-gamut: p3)'),
+        motion: window.matchMedia('(prefers-reduced-motion: reduce)')
+      };
+      function measureMedia() {
+        document.getElementById('mediaVal').textContent = mediaQueries.dark.matches ? 'Dark' : 'Light';
+        document.getElementById('mediaMeta').textContent =
+          'System scheme, ' + (mediaQueries.coarse.matches ? 'touch' : 'precise') + ' pointer, ' +
+          (mediaQueries.p3.matches ? 'P3' : 'sRGB') + ' colour' +
+          (mediaQueries.motion.matches ? ', reduced motion' : '');
+      }
+      Object.keys(mediaQueries).forEach(function (k) {
+        mediaQueries[k].addEventListener('change', measureMedia);
+      });
+      measureMedia();
 
       addEventListener('resize', measure);
 

@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EAEBE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101E33" media="(prefers-color-scheme: dark)">
+<title>Media features — what this device tells CSS</title>
+<meta name="description" content="A live readout of the CSS media features this device reports: light or dark mode, reduced motion and transparency, contrast, forced colours, hover and pointer type, colour gamut, HDR and display mode.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tools.mclachlan.se/media-features/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tools">
+<meta property="og:title" content="Media features — what this device tells CSS">
+<meta property="og:description" content="A live readout of the CSS media features this device reports: light or dark mode, reduced motion and transparency, contrast, forced colours, hover and pointer type, colour gamut, HDR and display mode.">
+<meta property="og:url" content="https://tools.mclachlan.se/media-features/">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Media features — what this device tells CSS">
+<meta name="twitter:description" content="A live readout of the CSS media features this device reports: light or dark mode, reduced motion and transparency, contrast, forced colours, hover and pointer type, colour gamut, HDR and display mode.">
+<link rel="icon" type="image/png" href="/favicons/favicon-96x96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml" href="/favicons/favicon.svg" />
+<link rel="shortcut icon" href="/favicons/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="Tools" />
+<link rel="manifest" href="/favicons/site.webmanifest" />
+<style>
+/* ==============================================================
+   TOKENS
+   The kiosk palette from the viewport reference. This page follows
+   the system's light or dark setting, since that is one of the
+   things it reports.
+   ============================================================== */
+:root {
+  --ink:      #101E33;
+  --ink-2:    #1B2C47;
+  --ink-3:    #24395A;
+  --paper:    #EAEBE6;
+  --concrete: #A8ADB5;
+  --slate:    #5C6570;
+  --signal:   #F0C420;
+
+  --bg:      var(--ink);
+  --card:    var(--ink-2);
+  --line:    var(--ink-3);
+  --text:    var(--paper);
+  --muted:   var(--concrete);
+  --heading: var(--signal);
+
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --gutter: 20px;
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:      var(--paper);
+    --card:    #FFFFFF;
+    --line:    #D3D6DA;
+    --text:    var(--ink);
+    --muted:   var(--slate);
+    --heading: #7A5C00;   /* signal yellow, darkened to read on paper */
+    color-scheme: light;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root { --muted: var(--text); }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+.shell {
+  /* --bh-clear keeps content below the fixed back-to-tools button. */
+  padding: calc(var(--bh-clear) + var(--gutter))
+           calc(var(--sar) + var(--gutter))
+           calc(var(--sab) + var(--gutter))
+           calc(var(--sal) + var(--gutter));
+  max-width: 1366px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------------------------------
+   MASTHEAD
+   -------------------------------------------------------------- */
+.masthead {
+  border-bottom: 3px solid var(--signal);
+  padding-bottom: 14px;
+  margin-bottom: 26px;
+}
+.masthead h1 {
+  font-size: clamp(22px, 3.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+.masthead p {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------
+   GROUPS AND FEATURE CARDS
+   -------------------------------------------------------------- */
+.group { margin-bottom: 30px; }
+.group h2 {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--heading);
+  margin: 0 0 12px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.feature h3 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.feature .value {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+/* Every value the feature can take; the live one is highlighted. */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.chip.on {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--ink);
+  font-weight: 700;
+}
+/* A value this browser doesn't recognise. */
+.chip.unknown {
+  text-decoration: line-through;
+  opacity: .55;
+}
+
+/* The query to copy, for the value that matches right now. */
+.query {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  -webkit-user-select: all;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.feature.unsupported .value { color: var(--muted); }
+.feature.unsupported .query {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+/* A short flash when a value changes while the page is open. */
+@keyframes flash {
+  from { box-shadow: 0 0 0 3px var(--signal); }
+  to   { box-shadow: 0 0 0 3px transparent; }
+}
+.feature.changed { animation: flash 700ms ease-out; }
+
+.foot {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+/* ==============================================================
+   LIVE SAMPLES
+   Each sample is styled only by its feature's media query, with no
+   JavaScript, so a change here is CSS itself responding. The
+   caption is CSS-generated too and names the rule that applied.
+   ============================================================== */
+.sample {
+  margin-top: auto;              /* line samples up along each row */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+}
+.demo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 44px;
+  border-radius: 4px;
+}
+.caption {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.feature.unsupported .sample { display: none; }
+
+/* prefers-color-scheme: a tile styled for each scheme */
+.demo-scheme {
+  background: #FFFFFF;
+  color: var(--ink);
+  border: 1px solid #D3D6DA;
+  font-weight: 750;
+  font-size: 18px;
+}
+.s-scheme .caption::after { content: "Styled for light"; }
+@media (prefers-color-scheme: dark) {
+  .demo-scheme { background: var(--ink); color: var(--paper); border-color: var(--ink-3); }
+  .s-scheme .caption::after { content: "Styled for dark"; }
+}
+
+/* prefers-reduced-motion: a dot that slides until motion is reduced */
+.demo-track {
+  place-items: center start;
+  background: var(--line);
+  height: 12px;
+  border-radius: 6px;
+}
+.demo-track::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--signal);
+  animation: slide 1.4s ease-in-out infinite alternate;
+}
+@keyframes slide { to { transform: translateX(44px); } }
+.s-motion .caption::after { content: "Moving: no preference set"; }
+@media (prefers-reduced-motion: reduce) {
+  .demo-track::before { animation: none; }
+  .s-motion .caption::after { content: "Still: reduced motion is on"; }
+}
+
+/* prefers-reduced-transparency: a frosted chip that turns solid */
+.demo-stripes {
+  background: repeating-linear-gradient(135deg, var(--signal) 0 6px, var(--ink-3) 6px 12px);
+}
+.demo-stripes::before {
+  content: "";
+  width: 40px;
+  height: 26px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .35);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.s-transparency .caption::after { content: "See-through glass"; }
+@media (prefers-reduced-transparency: reduce) {
+  .demo-stripes::before {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .s-transparency .caption::after { content: "Solid: reduced transparency is on"; }
+}
+
+/* prefers-contrast: secondary text that adapts */
+.demo-contrast {
+  width: auto;
+  padding: 0 4px;
+  color: #8A939E;
+  font-size: 15px;
+  font-weight: 500;
+}
+.s-contrast .caption::after { content: "Normal contrast"; }
+@media (prefers-contrast: more) {
+  .demo-contrast { color: var(--text); font-weight: 700; }
+  .s-contrast .caption::after { content: "Stronger: more contrast asked for"; }
+}
+@media (prefers-contrast: less) {
+  .demo-contrast { opacity: .65; }
+  .s-contrast .caption::after { content: "Softer: less contrast asked for"; }
+}
+@media (prefers-contrast: custom) {
+  .s-contrast .caption::after { content: "Custom: the user set their own colours"; }
+}
+
+/* forced-colors: a brand-coloured tile the system recolours */
+.demo-brand {
+  background: var(--signal);
+  color: var(--ink);
+  font-weight: 750;
+  font-size: 13px;
+}
+.s-forced .caption::after { content: "The page’s own colours"; }
+@media (forced-colors: active) {
+  .demo-brand { border: 1px solid CanvasText; }
+  .s-forced .caption::after { content: "System colours replace the page’s"; }
+}
+
+/* inverted-colors: a "photo" that CSS re-inverts so it looks normal */
+.demo-photo {
+  background:
+    radial-gradient(circle at 30% 35%, #FFD45A 0 18%, transparent 19%),
+    linear-gradient(#5BA3E0 0 55%, #3E8E5C 55%);
+}
+.s-inverted .caption::after { content: "Shown as it is"; }
+@media (inverted-colors: inverted) {
+  .demo-photo { filter: invert(1); }
+  .s-inverted .caption::after { content: "Re-inverted so it still looks right"; }
+}
+
+/* pointer / any-pointer: a target sized for the input */
+.demo-target::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 2px solid var(--signal);
+}
+.s-pointer .caption::after,
+.s-any-pointer .caption::after { content: "No pointer: nothing to aim"; }
+@media (pointer: fine) {
+  .s-pointer .caption::after { content: "Small target for a precise pointer"; }
+}
+@media (pointer: coarse) {
+  .s-pointer .demo-target::before { width: 44px; height: 44px; }
+  .s-pointer .caption::after { content: "Large target for a finger"; }
+}
+/* Coarse first, so a connected fine pointer overrides it below. */
+@media (any-pointer: coarse) {
+  .s-any-pointer .demo-target::before { width: 44px; height: 44px; }
+  .s-any-pointer .caption::after { content: "Large target: only touch is connected"; }
+}
+@media (any-pointer: fine) {
+  .s-any-pointer .demo-target::before { width: 24px; height: 24px; }
+  .s-any-pointer .caption::after { content: "Small target: a precise pointer is connected"; }
+}
+
+/* hover / any-hover: a tile that lights up only where hover exists */
+.demo-hover {
+  background: var(--line);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  transition: background-color .15s ease;
+}
+.s-hover .caption::after,
+.s-any-hover .caption::after { content: "No hover: effects stay off"; }
+@media (hover: hover) {
+  .s-hover .demo-hover:hover { background: var(--signal); color: var(--ink); }
+  .s-hover .caption::after { content: "Point at the tile: it lights up"; }
+}
+@media (any-hover: hover) {
+  .s-any-hover .demo-hover:hover { background: var(--signal); color: var(--ink); }
+  .s-any-hover .caption::after { content: "Point at the tile with any input that hovers"; }
+}
+
+/* color-gamut: sRGB red beside P3 red; they differ only on P3 screens */
+.demo-gamut {
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.demo-gamut::before,
+.demo-gamut::after {
+  content: "";
+  width: 100%;
+  height: 100%;
+  background: rgb(255 0 0);
+}
+@supports (color: color(display-p3 1 0 0)) {
+  .demo-gamut::after { background: color(display-p3 1 0 0); }
+}
+.s-gamut .caption::after { content: "sRGB: both halves look the same red"; }
+@media (color-gamut: p3) {
+  .s-gamut .caption::after { content: "P3: the right half is a more vivid red"; }
+}
+@media (color-gamut: rec2020) {
+  .s-gamut .caption::after { content: "Rec. 2020: the right half is a more vivid red"; }
+}
+
+/* dynamic-range: a sun that glows when HDR is available */
+.demo-sun::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.s-range .caption::after { content: "Standard range"; }
+@media (dynamic-range: high) {
+  .demo-sun::before { box-shadow: 0 0 10px 4px var(--signal), 0 0 22px 10px rgba(240, 196, 32, .45); }
+  .s-range .caption::after { content: "HDR: brighter highlights are possible"; }
+}
+
+/* display-mode: a mini window that drops the browser's bars */
+.demo-window {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border: 1.5px solid var(--muted);
+  place-items: stretch;
+}
+.demo-window .bar { height: 6px; border-radius: 2px; background: var(--muted); opacity: .6; }
+.demo-window .page { flex: 1; border-radius: 2px; background: var(--signal); }
+.s-display .caption::after { content: "In a browser tab, with its bars"; }
+@media (display-mode: minimal-ui) {
+  .demo-window .bar + .bar { display: none; }
+  .s-display .caption::after { content: "Minimal browser controls"; }
+}
+@media (display-mode: standalone) {
+  .demo-window .bar { display: none; }
+  .s-display .caption::after { content: "Installed app: no browser bars"; }
+}
+@media (display-mode: fullscreen) {
+  .demo-window { border-color: transparent; }
+  .demo-window .bar { display: none; }
+  .s-display .caption::after { content: "Fullscreen: the page fills the screen"; }
+}
+@media (display-mode: picture-in-picture) {
+  .s-display .caption::after { content: "Picture-in-picture window"; }
+}
+
+/* orientation: a phone outline that turns sideways */
+.demo-phone::before {
+  content: "";
+  width: 18px;
+  height: 32px;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+  border-bottom-width: 5px;
+  transition: transform .4s ease;
+}
+.s-orientation .caption::after { content: "Taller than wide"; }
+@media (orientation: landscape) {
+  .demo-phone::before { transform: rotate(-90deg); }
+  .s-orientation .caption::after { content: "Wider than tall"; }
+}
+
+/* update: a spinner that stops where the screen can't animate */
+.demo-spin::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--signal);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+.s-update .caption::after { content: "Fast screen: smooth animation"; }
+@media (update: slow) {
+  .demo-spin::before { animation: none; }
+  .s-update .caption::after { content: "Slow screen (such as e-ink): animation off"; }
+}
+@media (update: none) {
+  .demo-spin::before { animation: none; }
+  .s-update .caption::after { content: "Static output (such as print): animation off"; }
+}
+
+/* Continuous animation also stops for reduced motion, except in the
+   reduced-motion sample, whose job is to show exactly that. */
+@media (prefers-reduced-motion: reduce) {
+  .demo-spin::before { animation: none; }
+  .demo-phone::before { transition: none; }
+  .s-update .caption::after { content: "Spinner paused for reduced motion"; }
+}
+
+/* Forced colours drop backgrounds, so the live value needs a border. */
+@media (forced-colors: active) {
+  .chip.on { border: 2px solid CanvasText; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature.changed { animation: none; }
+}
+
+/* ============================================================
+   BACK TO TOOLS
+   A Liquid Glass pill matching the landing page: translucent
+   fill, heavy blur and a rim lit from the top-left. data-tone
+   picks dark or light
+   glass to suit the page behind it.
+   --bh-clear is the space the button takes up from the top of the
+   viewport, for pages that need to keep content clear of it.
+   ============================================================ */
+:root {
+  --bh-inset: 12px;
+  --bh-size: 44px;
+  --bh-clear: calc(env(safe-area-inset-top, 0px) + var(--bh-inset) + var(--bh-size));
+}
+
+.back-home {
+  --bh-glass: rgba(40, 60, 95, .42);
+  --bh-glass-hi: rgba(70, 95, 135, .58);
+  --bh-rim: rgba(255, 255, 255, .34);
+  --bh-rim-low: rgba(255, 255, 255, .08);
+  --bh-shade: rgba(0, 0, 0, .40);
+  --bh-text: #EEF1F5;
+  --bh-focus: #F0C420;
+  position: fixed;
+  z-index: 1000;
+  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset));
+  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset));
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--bh-size);
+  margin: 0;
+  padding: 0 16px 0 10px;
+  border-radius: 999px;
+  color: var(--bh-text);
+  font: 600 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  background: var(--bh-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--bh-rim),
+    inset 0 -1px 0 var(--bh-rim-low),
+    0 1px 2px var(--bh-shade),
+    0 12px 28px -10px var(--bh-shade);
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
+}
+
+.back-home[data-tone="light"] {
+  --bh-glass: rgba(255, 255, 255, .55);
+  --bh-glass-hi: rgba(255, 255, 255, .78);
+  --bh-rim: rgba(255, 255, 255, .9);
+  --bh-rim-low: rgba(255, 255, 255, .3);
+  --bh-shade: rgba(30, 50, 90, .16);
+  --bh-text: #0E1A2E;
+  --bh-focus: #2F6BFF;
+}
+
+/* Rim light: a gradient border, brightest at the top-left. */
+.back-home::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(150deg, var(--bh-rim) 0%, var(--bh-rim-low) 38%, transparent 60%, var(--bh-rim-low) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.back-home svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.back-home:hover { background: var(--bh-glass-hi); }
+.back-home:active { transform: scale(.96); }
+.back-home:focus-visible {
+  outline: 3px solid var(--bh-focus);
+  outline-offset: 3px;
+}
+
+/* Browsers without backdrop-filter, or users who asked for less
+   transparency, get a solid fill instead. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .back-home { background: #24395A; }
+  .back-home[data-tone="light"] { background: #FFFFFF; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .back-home { background: #24395A; }
+  .back-home[data-tone="light"] { background: #FFFFFF; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-home { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Back to the tools index -->
+<a class="back-home" href="/" data-tone="dark" aria-label="Back to all tools">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  <span>Tools</span>
+</a>
+
+<div class="shell">
+
+  <header class="masthead">
+    <h1>Media features</h1>
+    <p>What this device and its settings report to CSS, read live. Change a setting, such as dark mode or
+      reduced motion, and the card for it updates while the page is open.</p>
+  </header>
+
+  <noscript><p class="foot">This page reads the values with JavaScript. Turn it on to see them.</p></noscript>
+
+  <section class="group" aria-labelledby="g-preferences">
+    <h2 id="g-preferences">User preferences</h2>
+    <ul class="features" id="preferences"></ul>
+  </section>
+
+  <section class="group" aria-labelledby="g-input">
+    <h2 id="g-input">Input</h2>
+    <ul class="features" id="input"></ul>
+  </section>
+
+  <section class="group" aria-labelledby="g-display">
+    <h2 id="g-display">Display</h2>
+    <ul class="features" id="display"></ul>
+  </section>
+
+  <p class="foot">A value that is struck through isn't recognised by this browser, so a query using it never
+    matches. A card that says "Not supported" means the browser doesn't know the feature at all.</p>
+
+</div>
+
+<script>
+(function () {
+  // highest: values are cumulative (a P3 screen also matches srgb), so the
+  // last matching value is the one to report.
+  var FEATURES = [
+    { group: 'preferences', name: 'prefers-color-scheme', values: ['light', 'dark'],
+      note: 'Light or dark appearance, from the system settings.' },
+    { group: 'preferences', name: 'prefers-reduced-motion', values: ['no-preference', 'reduce'],
+      note: 'Asks pages to cut down on animation and movement.' },
+    { group: 'preferences', name: 'prefers-reduced-transparency', values: ['no-preference', 'reduce'],
+      note: 'Asks for solid surfaces instead of see-through ones.' },
+    { group: 'preferences', name: 'prefers-contrast', values: ['no-preference', 'more', 'less', 'custom'],
+      note: 'Asks for more or less contrast between colours.' },
+    { group: 'preferences', name: 'forced-colors', values: ['none', 'active'],
+      note: 'A high-contrast mode that replaces the page’s colours, such as Windows Contrast themes.' },
+    { group: 'preferences', name: 'inverted-colors', values: ['none', 'inverted'],
+      note: 'The system is inverting every colour on screen.' },
+
+    { group: 'input', name: 'pointer', values: ['none', 'coarse', 'fine'],
+      note: 'How precise the main input is: a finger is coarse, a mouse or trackpad is fine.' },
+    { group: 'input', name: 'any-pointer', values: ['none', 'coarse', 'fine'], highest: true,
+      note: 'The most precise of all connected inputs.' },
+    { group: 'input', name: 'hover', values: ['none', 'hover'],
+      note: 'Whether the main input can hover over things without pressing.' },
+    { group: 'input', name: 'any-hover', values: ['none', 'hover'], highest: true,
+      note: 'Whether any connected input can hover.' },
+
+    { group: 'display', name: 'color-gamut', values: ['srgb', 'p3', 'rec2020'], highest: true,
+      note: 'The widest range of colours the screen can show.' },
+    { group: 'display', name: 'dynamic-range', values: ['standard', 'high'], highest: true,
+      note: 'Whether the screen can show HDR brightness and contrast.' },
+    { group: 'display', name: 'display-mode', values: ['browser', 'minimal-ui', 'standalone', 'fullscreen', 'picture-in-picture'],
+      note: 'How the page is shown: in a browser tab, or installed as an app.' },
+    { group: 'display', name: 'orientation', values: ['portrait', 'landscape'],
+      note: 'Whether the viewport is taller than it is wide.' },
+    { group: 'display', name: 'update', values: ['none', 'slow', 'fast'],
+      note: 'How quickly the screen can redraw: slow on e-ink, fast on a normal screen.' }
+  ];
+
+  // Live samples: styled only by CSS media queries (see LIVE SAMPLES in
+  // the stylesheet). The script just places the markup.
+  var SAMPLES = {
+    'prefers-color-scheme':         ['s-scheme',       '<div class="demo demo-scheme">Aa</div>'],
+    'prefers-reduced-motion':       ['s-motion',       '<div class="demo demo-track"></div>'],
+    'prefers-reduced-transparency': ['s-transparency', '<div class="demo demo-stripes"></div>'],
+    'prefers-contrast':             ['s-contrast',     '<div class="demo demo-contrast">Secondary</div>'],
+    'forced-colors':                ['s-forced',       '<div class="demo demo-brand">Brand</div>'],
+    'inverted-colors':              ['s-inverted',     '<div class="demo demo-photo"></div>'],
+    'pointer':                      ['s-pointer',      '<div class="demo demo-target"></div>'],
+    'any-pointer':                  ['s-any-pointer',  '<div class="demo demo-target"></div>'],
+    'hover':                        ['s-hover',        '<div class="demo demo-hover">Tile</div>'],
+    'any-hover':                    ['s-any-hover',    '<div class="demo demo-hover">Tile</div>'],
+    'color-gamut':                  ['s-gamut',        '<div class="demo demo-gamut"></div>'],
+    'dynamic-range':                ['s-range',        '<div class="demo demo-sun"></div>'],
+    'display-mode':                 ['s-display',      '<div class="demo demo-window"><span class="bar"></span><span class="bar"></span><span class="page"></span></div>'],
+    'orientation':                  ['s-orientation',  '<div class="demo demo-phone"></div>'],
+    'update':                       ['s-update',       '<div class="demo demo-spin"></div>']
+  };
+
+  // A known value always matches either the query or its negation. An
+  // unknown feature or value evaluates to "unknown", which matches neither
+  // (and older browsers that reject the query outright behave the same).
+  function recognised(entry) {
+    return entry.mq.matches || window.matchMedia('not all and ' + entry.query).matches;
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  FEATURES.forEach(function (f) {
+    var card = el('li', 'feature');
+    var value = el('p', 'value');
+    var options = el('ul', 'options');
+    var query = el('p', 'query');
+    card.appendChild(el('h3', '', f.name));
+    card.appendChild(value);
+    card.appendChild(options);
+    card.appendChild(query);
+    card.appendChild(el('p', 'note', f.note));
+    var sample = SAMPLES[f.name];
+    if (sample) {
+      var box = el('div', 'sample ' + sample[0]);
+      box.setAttribute('aria-hidden', 'true');   // decorative; the value above says it in words
+      box.innerHTML = sample[1] + '<p class="caption"></p>';
+      card.appendChild(box);
+    }
+    document.getElementById(f.group).appendChild(card);
+
+    var entries = f.values.map(function (v) {
+      var chip = el('li', 'chip', v);
+      options.appendChild(chip);
+      var q = '(' + f.name + ': ' + v + ')';
+      return { value: v, chip: chip, query: q, mq: window.matchMedia(q) };
+    });
+    var known = entries.filter(recognised);
+    entries.forEach(function (e) {
+      if (!recognised(e)) {
+        e.chip.classList.add('unknown');
+        e.chip.title = 'Not recognised by this browser';
+      }
+    });
+
+    if (!known.length) {
+      card.classList.add('unsupported');
+      value.textContent = 'Not supported';
+      query.textContent = 'This browser doesn’t know this feature.';
+      return;
+    }
+
+    var current;
+    function read() {
+      var matching = known.filter(function (e) { return e.mq.matches; });
+      var match = matching.length ? matching[f.highest ? matching.length - 1 : 0] : null;
+      var next = match ? match.value : null;
+      if (next === current) return;
+      var changed = current !== undefined;
+      current = next;
+
+      value.textContent = next || 'No match';
+      query.textContent = next ? '@media (' + f.name + ': ' + next + ')' : '';
+      entries.forEach(function (e) { e.chip.classList.toggle('on', e === match); });
+
+      if (changed) {
+        card.classList.remove('changed');
+        void card.offsetWidth;  // restart the flash
+        card.classList.add('changed');
+      }
+    }
+
+    known.forEach(function (e) { e.mq.addEventListener('change', read); });
+    read();
+  });
+
+  // The back button's glass follows the page's light or dark scheme.
+  var back = document.querySelector('.back-home');
+  var light = window.matchMedia('(prefers-color-scheme: light)');
+  function syncTone() { back.dataset.tone = light.matches ? 'light' : 'dark'; }
+  light.addEventListener('change', syncTone);
+  syncTone();
+})();
+</script>
+
+</body>
+</html>

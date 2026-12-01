@@ -12,6 +12,7 @@ Live at [tools.mclachlan.se](https://tools.mclachlan.se).
 | [Size box](https://tools.mclachlan.se/size-box/) | One big readout of the window's width and height, its orientation and pixel ratio. Updates as you resize or rotate. |
 | [Portrait only](https://tools.mclachlan.se/portrait-only/) | A pattern for phone apps that only work upright. Turn a phone sideways and it swaps to a "please rotate" screen, while tablets stay untouched. |
 | [Contrast checker](https://tools.mclachlan.se/contrast-checker/) | Pick a text colour and a background and see the WCAG contrast ratio, which levels it passes, and the nearest colour that would pass. |
+| [Media features](https://tools.mclachlan.se/media-features/) | A live readout of what the device and its settings report to CSS: light or dark mode, reduced motion and transparency, contrast, forced colours, pointer and hover, colour gamut, HDR and display mode. |
 
 ## How it's built
 
@@ -21,9 +22,11 @@ Each tool is a single self-contained HTML file with inline CSS and JavaScript. T
 .
 ├── index.html               # landing page
 ├── contrast-checker/index.html
+├── media-features/index.html
 ├── portrait-only/index.html
 ├── size-box/index.html
 ├── viewport-reference/index.html
+├── favicons/                # icons and web app manifest
 ├── LICENSE
 ├── README.md
 ├── robots.txt
