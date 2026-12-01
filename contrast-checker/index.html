@@ -171,6 +171,15 @@
       font-weight: 600;
       color: var(--text);
       letter-spacing: .02em;
+      min-width: 0;
+    }
+
+    /* iOS Safari zooms the page into any focused field under 16px. Only iOS
+       supports -webkit-touch-callout, so desktop keeps the 12px design. */
+    @supports (-webkit-touch-callout: none) {
+      .hex-input {
+        font-size: 16px;
+      }
     }
 
     .swap-btn {
