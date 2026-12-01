@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,6 +20,7 @@
 <meta name="twitter:description" content="One big readout of the browser window’s width and height, its orientation and device pixel ratio. Updates as you resize or rotate.">
 <style>
   * { box-sizing: border-box; margin: 0; }
+  :root { --frame: 20px; }  /* gap around the dashed box */
   body {
     min-height: 100dvh;
     display: flex;
@@ -32,9 +35,8 @@
   }
   .box {
     width: 100%;
-    height: 100%;
-    min-height: calc(100dvh - 40px);
-    margin: 20px;
+    min-height: calc(100dvh - 2 * var(--frame));
+    margin: var(--frame);
     border: 3px dashed #F0C420;
     border-radius: 6px;
     display: flex;
@@ -64,7 +66,15 @@
    fill, heavy blur, a rim lit from the top-left and a specular
    spot that follows the pointer. data-tone picks dark or light
    glass to suit the page behind it.
+   --bh-clear is the space the button takes up from the top of the
+   viewport, for pages that need to keep content clear of it.
    ============================================================ */
+:root {
+  --bh-inset: 12px;
+  --bh-size: 44px;
+  --bh-clear: calc(env(safe-area-inset-top, 0px) + var(--bh-inset) + var(--bh-size));
+}
+
 .back-home {
   --bh-glass: rgba(40, 60, 95, .42);
   --bh-glass-hi: rgba(70, 95, 135, .58);
@@ -75,13 +85,13 @@
   --bh-focus: #F0C420;
   position: fixed;
   z-index: 1000;
-  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset, 12px));
-  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset, 12px));
+  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset));
+  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset));
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 44px;
+  height: var(--bh-size);
   margin: 0;
   padding: 0 16px 0 10px;
   border-radius: 999px;
@@ -171,7 +181,7 @@
 }
 
 /* Sit inside the dashed frame rather than on its corner. */
-.back-home { --bh-inset: 32px; }
+:root { --bh-inset: calc(var(--frame) + 12px); }
 </style>
 </head>
 <body>
@@ -182,20 +192,35 @@
   <span>Tools</span>
 </a>
 <script>
+  /* Specular highlight follows the mouse. The button is fixed, so its
+     rect only changes on resize; updates are batched to one per frame
+     and skipped while the pointer is beyond the highlight's reach. */
   (function () {
     var back = document.querySelector('.back-home');
+    var REACH = 120, rect, x = 0, y = 0, raf = 0, wasNear = false;
+    function measure() { rect = back.getBoundingClientRect(); }
+    function paint() {
+      raf = 0;
+      var near = x > rect.left - REACH && x < rect.right + REACH &&
+                 y > rect.top - REACH && y < rect.bottom + REACH;
+      if (!near && !wasNear) return;
+      wasNear = near;
+      back.style.setProperty('--mx', (x - rect.left) + 'px');
+      back.style.setProperty('--my', (y - rect.top) + 'px');
+    }
+    measure();
+    addEventListener('resize', measure);
     addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
-      var r = back.getBoundingClientRect();
-      back.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      back.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      x = e.clientX; y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
     }, { passive: true });
   })();
 </script>
 
   <div class="box">
-    <div id="size">1919 × 1169</div>
-    <div id="meta">landscape · 2× dpr</div>
+    <div id="size"></div>
+    <div id="meta"></div>
   </div>
 
 <script>
@@ -206,9 +231,8 @@
       (w > h ? 'landscape' : 'portrait') + ' · ' + window.devicePixelRatio + '× dpr';
   }
   addEventListener('resize', update);
-  addEventListener('orientationchange', function () { setTimeout(update, 100); });
   update();
 </script>
 
 
-<div id="extension-pddjl"></div></body></html>
+</body></html>

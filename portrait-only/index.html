@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,7 +62,7 @@
 
   /* ---- ROTATE NOTICE (landscape) ---- */
   .rotate { display: none; }
-  .rotate svg { width: 76px; height: 76px; stroke: #F0C420; }
+  .rotate svg { width: 76px; height: 76px; stroke: #F0C420; animation: tip 2.8s ease-in-out infinite; }
   .rotate h2 { font-size: 24px; font-weight: 750; }
   .rotate p { color: #A8ADB5; font-size: 15px; max-width: 28ch; }
 
@@ -68,7 +70,6 @@
     0%, 55%, 100% { transform: rotate(0deg); }
     75%, 90%      { transform: rotate(-90deg); }
   }
-  .rotate svg { animation: tip 2.8s ease-in-out infinite; }
 
   /* ================================================================
      THE SWITCH
@@ -91,7 +92,15 @@
    fill, heavy blur, a rim lit from the top-left and a specular
    spot that follows the pointer. data-tone picks dark or light
    glass to suit the page behind it.
+   --bh-clear is the space the button takes up from the top of the
+   viewport, for pages that need to keep content clear of it.
    ============================================================ */
+:root {
+  --bh-inset: 12px;
+  --bh-size: 44px;
+  --bh-clear: calc(env(safe-area-inset-top, 0px) + var(--bh-inset) + var(--bh-size));
+}
+
 .back-home {
   --bh-glass: rgba(40, 60, 95, .42);
   --bh-glass-hi: rgba(70, 95, 135, .58);
@@ -102,13 +111,13 @@
   --bh-focus: #F0C420;
   position: fixed;
   z-index: 1000;
-  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset, 12px));
-  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset, 12px));
+  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset));
+  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset));
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 44px;
+  height: var(--bh-size);
   margin: 0;
   padding: 0 16px 0 10px;
   border-radius: 999px;
@@ -206,27 +215,42 @@
   <span>Tools</span>
 </a>
 <script>
+  /* Specular highlight follows the mouse. The button is fixed, so its
+     rect only changes on resize; updates are batched to one per frame
+     and skipped while the pointer is beyond the highlight's reach. */
   (function () {
     var back = document.querySelector('.back-home');
+    var REACH = 120, rect, x = 0, y = 0, raf = 0, wasNear = false;
+    function measure() { rect = back.getBoundingClientRect(); }
+    function paint() {
+      raf = 0;
+      var near = x > rect.left - REACH && x < rect.right + REACH &&
+                 y > rect.top - REACH && y < rect.bottom + REACH;
+      if (!near && !wasNear) return;
+      wasNear = near;
+      back.style.setProperty('--mx', (x - rect.left) + 'px');
+      back.style.setProperty('--my', (y - rect.top) + 'px');
+    }
+    measure();
+    addEventListener('resize', measure);
     addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
-      var r = back.getBoundingClientRect();
-      back.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      back.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      x = e.clientX; y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
     }, { passive: true });
   })();
 </script>
 
 
   <!-- Main app. Stays in the DOM so nothing is lost on rotation. -->
-  <main class="screen app" id="app" aria-hidden="false">
+  <main class="screen app">
     <h1>Your app</h1>
     <p>This is the portrait design. Rotate the phone to see the fallback.</p>
-    <div class="dims" id="dims">1919 × 1169</div>
+    <div class="dims" id="dims"></div>
   </main>
 
   <!-- Landscape fallback -->
-  <div class="screen rotate" id="rotate" aria-hidden="true">
+  <div class="screen rotate">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <rect x="7" y="2" width="10" height="20" rx="2"></rect>
       <line x1="10.5" y1="19" x2="13.5" y2="19"></line>
@@ -236,22 +260,16 @@
   </div>
 
 <script>
-  var mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-
-  function sync() {
-    var landscape = mq.matches;
-    // Keep screen readers and tab order in step with what's visible.
-    document.getElementById('app').setAttribute('aria-hidden', String(landscape));
-    document.getElementById('rotate').setAttribute('aria-hidden', String(!landscape));
-
+  // The CSS media query does the switching. display: none also takes the
+  // hidden screen out of the accessibility tree and the tab order, so the
+  // script only keeps the size readout current.
+  function showSize() {
     document.getElementById('dims').textContent =
       window.innerWidth + ' × ' + window.innerHeight;
   }
-
-  mq.addEventListener('change', sync);
-  addEventListener('resize', sync);
-  sync();
+  addEventListener('resize', showSize);
+  showSize();
 </script>
 
 
-<div id="extension-pddjl"></div></body></html>
+</body></html>

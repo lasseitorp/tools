@@ -8,18 +8,21 @@
   <meta name="theme-color" content="#E6EAF1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0C1729" media="(prefers-color-scheme: dark)">
   <title>Tools — small pages for testing real screens</title>
-  <meta name="description" content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
+  <meta name="description"
+    content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://tools.mclachlan.se/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Tools">
   <meta property="og:title" content="Tools — small pages for testing real screens">
-  <meta property="og:description" content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
+  <meta property="og:description"
+    content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
   <meta property="og:url" content="https://tools.mclachlan.se/">
   <meta property="og:locale" content="en_GB">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Tools — small pages for testing real screens">
-  <meta name="twitter:description" content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
+  <meta name="twitter:description"
+    content="Small browser tools for checking how pages look and behave on real screens: viewport and safe-area readouts, window size, portrait lock and WCAG contrast.">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23101E33'/><rect x='8' y='8' width='16' height='16' rx='3' fill='none' stroke='%23F0C420' stroke-width='3' stroke-dasharray='4 3'/></svg>">
 
@@ -113,7 +116,6 @@
 
     body {
       min-height: 100dvh;
-      background: transparent;
       color: var(--text);
       font-family: var(--font);
       font-size: 17px;
@@ -279,7 +281,14 @@
       gap: 8px;
     }
 
-    /* Round icon button, same well as the switch. */
+    /* The inset well that the icon button and the switch sit in. */
+    .icon-link,
+    .switch {
+      background: var(--well);
+      box-shadow: inset 0 1px 3px var(--shade), inset 0 0 0 1px var(--rim-low);
+    }
+
+    /* Round icon button. */
     .icon-link {
       display: grid;
       place-items: center;
@@ -287,8 +296,6 @@
       height: 44px;
       border-radius: 999px;
       color: var(--text);
-      background: var(--well);
-      box-shadow: inset 0 1px 3px var(--shade), inset 0 0 0 1px var(--rim-low);
       transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease;
     }
 
@@ -318,8 +325,6 @@
       padding: 4px;
       border: 0;
       border-radius: 999px;
-      background: var(--well);
-      box-shadow: inset 0 1px 3px var(--shade), inset 0 0 0 1px var(--rim-low);
       color: var(--text);
       cursor: pointer;
     }
@@ -539,8 +544,10 @@
       transform-origin: 50% 50%;
     }
 
-    .is-landscape .phone {
-      transform: rotate(-90deg);
+    @media (orientation: landscape) {
+      .phone {
+        transform: rotate(-90deg);
+      }
     }
 
     .body {
@@ -565,12 +572,11 @@
     /* A small glass pill, like a button on a Liquid Glass sheet. */
     .open {
       align-self: flex-start;
-      margin-top: auto;
       display: inline-flex;
       align-items: center;
       min-height: 40px;
       padding: 0 18px;
-      margin-block-start: 18px;
+      margin-top: 18px;
       border-radius: 999px;
       font-weight: 600;
       font-size: 15px;
@@ -651,14 +657,11 @@
 
       .reading {
         min-height: 136px;
+        border-radius: 20px;
       }
 
       .tool {
         border-radius: 30px;
-      }
-
-      .reading {
-        border-radius: 20px;
       }
     }
 
@@ -700,13 +703,16 @@
       <div class="actions">
         <a class="icon-link" href="https://github.com/lasseitorp/tools" aria-label="Source on GitHub"
           title="Source on GitHub">
-          <!-- To use GitHub's official mark, replace this <svg> with the one from github.com/logos -->
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <circle cx="6" cy="5" r="2.2" />
-            <circle cx="6" cy="19" r="2.2" />
-            <circle cx="18" cy="8" r="2.2" />
-            <path d="M6 7.2v9.6M18 10.2c0 4-5 3.6-10.6 7.3" />
+          <svg aria-hidden="true" fill="none" height="96" viewBox="0 0 98 96" width="98" xmlns="http://www.w3.org/2000/svg"
+            xmlns:xlink="http://www.w3.org/1999/xlink">
+            <clipPath id="gh-mark-clip">
+              <path d="m0 0h98v96h-98z" />
+            </clipPath>
+            <g clip-path="url(#gh-mark-clip)">
+              <path
+                d="m41.4395 69.3848c-12.6329-1.5313-21.5333-10.6231-21.5333-22.3946 0-4.7851 1.7227-9.9531 4.5938-13.3984-1.2441-3.1582-1.0527-9.8574.3828-12.6328 3.8281-.4785 8.9961 1.5312 12.0586 4.3066 3.6367-1.1484 7.4648-1.7226 12.1543-1.7226s8.5176.5742 11.9629 1.6269c2.9668-2.6797 8.2305-4.6894 12.0586-4.2109 1.3398 2.584 1.5312 9.2832.2871 12.5371 3.0625 3.6367 4.6894 8.5176 4.6894 13.4941 0 11.7715-8.9003 20.6719-21.7246 22.2989 3.2539 2.1054 5.4551 6.6992 5.4551 11.9629v9.9531c0 2.8711 2.3926 4.498 5.2637 3.3496 17.3223-6.6035 30.9121-23.9258 30.9121-45.3633 0-27.084-22.0117-49.19139933-49.0957-49.19139957s-48.90430019 22.10739957-48.90430043 49.19139957c-.00000019 21.2461 13.49410043 38.8555 31.67770043 45.459 2.584.957 5.0723-.7656 5.0723-3.3496v-7.6563c-1.3398.5743-3.0625.9571-4.5938.9571-6.3164 0-10.0488-3.4453-12.7285-9.8575-1.0527-2.5839-2.2011-4.1152-4.4023-4.4023-1.1484-.0957-1.5313-.5742-1.5313-1.1484 0-1.1485 1.9141-2.0098 3.8282-2.0098 2.7754 0 5.1679 1.7227 7.6562 5.2637 1.9141 2.7754 3.9238 4.0195 6.3164 4.0195s3.9238-.8613 6.125-3.0625c1.627-1.627 2.8711-3.0625 4.0196-4.0195z"
+                fill="currentColor" />
+            </g>
           </svg>
         </a>
         <button class="switch" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
@@ -738,7 +744,7 @@
         <li>
           <a class="tool glass" href="viewport-reference/index.html">
             <div class="reading">
-              <div class="value"><span id="bpName">md</span><span class="unit" id="bpMeta">390 breakpoint, 2× pixel
+              <div class="value"><span id="bpName">—</span><span class="unit" id="bpMeta">Breakpoint and pixel
                   ratio</span></div>
               <div class="glyph glass" aria-hidden="true">
                 <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
@@ -779,7 +785,7 @@
         </li>
 
         <li>
-          <a class="tool glass" href="portrait-only/index.html" id="portraitCard">
+          <a class="tool glass" href="portrait-only/index.html">
             <div class="reading">
               <div class="value"><span id="orientVal">Portrait</span><span class="unit" id="orientMeta">Showing the
                   app</span></div>
@@ -847,9 +853,10 @@
 
       function syncToggle() {
         var theme = currentTheme();
+        var bg = getComputedStyle(root).getPropertyValue('--bg').trim();
         toggle.setAttribute('aria-checked', String(theme === 'dark'));
         document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-          m.setAttribute('content', theme === 'dark' ? '#0C1729' : '#E6EAF1');
+          m.setAttribute('content', bg);
         });
         measureContrast();
       }
@@ -867,10 +874,12 @@
       var raf = 0, px = 0, py = 0;
       function paintLight() {
         raf = 0;
-        glassEls.forEach(function (el) {
-          var r = el.getBoundingClientRect();
-          el.style.setProperty('--mx', (px - r.left) + 'px');
-          el.style.setProperty('--my', (py - r.top) + 'px');
+        var rects = Array.prototype.map.call(glassEls, function (el) {
+          return el.getBoundingClientRect();
+        });
+        glassEls.forEach(function (el, i) {
+          el.style.setProperty('--mx', (px - rects[i].left) + 'px');
+          el.style.setProperty('--my', (py - rects[i].top) + 'px');
         });
       }
       addEventListener('pointermove', function (e) {
@@ -892,7 +901,7 @@
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
       }
       function measureContrast() {
-        var cs = getComputedStyle(document.documentElement);
+        var cs = getComputedStyle(root);
         var csText = getComputedStyle(document.body);
         var a = luminance(parseColor(csText.color));
         var b = luminance(parseColor(cs.backgroundColor));
@@ -921,11 +930,13 @@
 
       function measure() {
         var w = window.innerWidth, h = window.innerHeight;
+        var landscape = w > h;
         var dpr = Math.round(window.devicePixelRatio * 100) / 100;
+        var r = wordmark.getBoundingClientRect();
 
         document.getElementById('sizeVal').textContent = w + ' × ' + h;
         document.getElementById('sizeMeta').textContent =
-          (w > h ? 'Landscape' : 'Portrait') + ' window in CSS pixels';
+          (landscape ? 'Landscape' : 'Portrait') + ' window in CSS pixels';
 
         var bp = breakpoints.find(function (b) { return w >= b[0]; });
         var ps = getComputedStyle(probe);
@@ -936,20 +947,16 @@
           bp[2] + ' breakpoint, ' + dpr + '× pixel ratio' +
           (safeTop || safeBottom ? ', safe area ' + safeTop + '/' + safeBottom + ' pt' : '');
 
-        var landscape = w > h;
-        document.getElementById('portraitCard').classList.toggle('is-landscape', landscape);
         document.getElementById('orientVal').textContent = landscape ? 'Landscape' : 'Portrait';
         document.getElementById('orientMeta').textContent = phoneLandscape.matches
           ? 'The tool would ask you to rotate'
           : landscape ? 'Wide enough to show the app' : 'The tool would show the app';
 
-        var r = wordmark.getBoundingClientRect();
         document.getElementById('tickW').textContent = Math.round(r.width) + ' px';
         document.getElementById('tickH').textContent = Math.round(r.height) + ' px';
       }
 
       addEventListener('resize', measure);
-      addEventListener('orientationchange', function () { setTimeout(measure, 100); });
 
       measure();
       syncToggle();

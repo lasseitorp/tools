@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 
 
 <!-- ============================================================
@@ -92,6 +94,8 @@
   --ink-3:    #24395A;
   --paper:    #EAEBE6;
   --concrete: #A8ADB5;
+  --slate:    #5C6570;
+  --mist:     #C6CBD2;
   --signal:   #F0C420;
   --ok:       #35907A;
   --alert:    #C4442E;
@@ -107,7 +111,6 @@
   --sal: env(safe-area-inset-left, 0px);
 
   --gutter: 20px;
-  --tap: 60px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -147,8 +150,8 @@ body {
    outside it and stay visible.
    -------------------------------------------------------------- */
 .shell {
-  /* +56px clears the fixed back-to-tools button. */
-  padding-top:    calc(var(--sat) + var(--gutter) + 56px);
+  /* --bh-clear keeps content below the fixed back-to-tools button. */
+  padding-top:    calc(var(--bh-clear) + var(--gutter));
   padding-right:  calc(var(--sar) + var(--gutter));
   padding-bottom: calc(var(--sab) + var(--gutter));
   padding-left:   calc(var(--sal) + var(--gutter));
@@ -214,7 +217,7 @@ body {
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #5C6570;
+  color: var(--slate);
   margin-bottom: 5px;
 }
 .cell dd {
@@ -224,7 +227,7 @@ body {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
-.cell dd small { font-size: 0.55em; font-weight: 500; color: #5C6570; }
+.cell dd small { font-size: 0.55em; font-weight: 500; color: var(--slate); }
 
 /* The active breakpoint is the number people actually came for. */
 .cell--wide { grid-column: 1 / -1; }
@@ -284,7 +287,7 @@ body {
   color: var(--signal);
   margin: 0 0 10px;
 }
-.panel p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: #C6CBD2; max-width: 62ch; }
+.panel p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: var(--mist); max-width: 62ch; }
 .panel code { font-family: var(--mono); font-size: 0.9em; color: var(--paper); }
 
 .rows { font-family: var(--mono); font-size: 13px; }
@@ -309,9 +312,7 @@ pre {
   padding: 12px 14px;
   overflow-x: auto;
   margin: 0;
-  color: #C6CBD2;
-  -webkit-user-select: text;
-  user-select: text;
+  color: var(--mist);
 }
 
 /* --------------------------------------------------------------
@@ -320,7 +321,8 @@ pre {
    -------------------------------------------------------------- */
 .hatch { position: fixed; z-index: 90; pointer-events: none; display: none;
   background: repeating-linear-gradient(45deg,
-    rgba(240,196,32,.85) 0 6px, rgba(16,30,51,.5) 6px 12px); }
+    color-mix(in srgb, var(--signal) 85%, transparent) 0 6px,
+    color-mix(in srgb, var(--ink) 50%, transparent) 6px 12px); }
 body.show-safe .hatch { display: block; }
 .hatch--t { top: 0; left: 0; right: 0; height: var(--sat); }
 .hatch--b { bottom: 0; left: 0; right: 0; height: var(--sab); }
@@ -363,7 +365,6 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
 /* iPhone 12–16 base. Primary phone target. */
 @media (min-width: 390px) {
   body::after { content: "md / 390–429 · iPhone 12–16 base"; }
-  :root { --gutter: 20px; }
 }
 
 /* iPhone Plus / Pro Max */
@@ -381,7 +382,7 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
 /* iPad 10.2" portrait through iPad Pro 11" portrait */
 @media (min-width: 810px) {
   body::after { content: "ipad-port / 810–1023 · iPad portrait"; }
-  :root { --gutter: 36px; --tap: 66px; }
+  :root { --gutter: 36px; }
   .panel p { font-size: 17px; }
 }
 
@@ -418,7 +419,6 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
   .toggle:hover { filter: brightness(1.08); }
 }
 @media (pointer: coarse) {
-  :root { --tap: 66px; }
   .target--min { height: 48px; } /* 44 is the floor, not the plan */
 }
 
@@ -461,7 +461,15 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
    fill, heavy blur, a rim lit from the top-left and a specular
    spot that follows the pointer. data-tone picks dark or light
    glass to suit the page behind it.
+   --bh-clear is the space the button takes up from the top of the
+   viewport, for pages that need to keep content clear of it.
    ============================================================ */
+:root {
+  --bh-inset: 12px;
+  --bh-size: 44px;
+  --bh-clear: calc(env(safe-area-inset-top, 0px) + var(--bh-inset) + var(--bh-size));
+}
+
 .back-home {
   --bh-glass: rgba(40, 60, 95, .42);
   --bh-glass-hi: rgba(70, 95, 135, .58);
@@ -472,13 +480,13 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
   --bh-focus: #F0C420;
   position: fixed;
   z-index: 1000;
-  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset, 12px));
-  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset, 12px));
+  top: calc(env(safe-area-inset-top, 0px) + var(--bh-inset));
+  left: calc(env(safe-area-inset-left, 0px) + var(--bh-inset));
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 44px;
+  height: var(--bh-size);
   margin: 0;
   padding: 0 16px 0 10px;
   border-radius: 999px;
@@ -576,13 +584,28 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
   <span>Tools</span>
 </a>
 <script>
+  /* Specular highlight follows the mouse. The button is fixed, so its
+     rect only changes on resize; updates are batched to one per frame
+     and skipped while the pointer is beyond the highlight's reach. */
   (function () {
     var back = document.querySelector('.back-home');
+    var REACH = 120, rect, x = 0, y = 0, raf = 0, wasNear = false;
+    function measure() { rect = back.getBoundingClientRect(); }
+    function paint() {
+      raf = 0;
+      var near = x > rect.left - REACH && x < rect.right + REACH &&
+                 y > rect.top - REACH && y < rect.bottom + REACH;
+      if (!near && !wasNear) return;
+      wasNear = near;
+      back.style.setProperty('--mx', (x - rect.left) + 'px');
+      back.style.setProperty('--my', (y - rect.top) + 'px');
+    }
+    measure();
+    addEventListener('resize', measure);
     addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
-      var r = back.getBoundingClientRect();
-      back.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      back.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      x = e.clientX; y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
     }, { passive: true });
   })();
 </script>
@@ -597,8 +620,7 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
 <!-- Hidden probe: the only way to read env() values from JS is to
      apply them as padding somewhere and measure the result. -->
 <div id="probe" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:0;
-     padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);
-     padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);
+     padding:var(--sat) var(--sar) var(--sab) var(--sal);
      visibility:hidden;pointer-events:none;"></div>
 
 <div class="shell">
@@ -611,15 +633,15 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
   <!-- SIGNATURE ELEMENT -->
   <section class="readout" aria-label="Live device readout">
     <dl class="readout-grid" id="grid">
-      <div class="cell"><dt>Viewport</dt><dd id="vp">1919 × 1169</dd></div>
-      <div class="cell"><dt>Screen</dt><dd id="scr">2056 × 1329</dd></div>
-      <div class="cell"><dt>1dvh</dt><dd id="dvh">11.69px</dd></div>
-      <div class="cell"><dt>Pixel ratio</dt><dd id="dpr">2×</dd></div>
+      <div class="cell"><dt>Viewport</dt><dd id="vp">—</dd></div>
+      <div class="cell"><dt>Screen</dt><dd id="scr">—</dd></div>
+      <div class="cell"><dt>1dvh</dt><dd id="dvh">—</dd></div>
+      <div class="cell"><dt>Pixel ratio</dt><dd id="dpr">—</dd></div>
       <div class="cell"><dt>Safe top</dt><dd id="st">0<small>pt</small></dd></div>
       <div class="cell"><dt>Safe bottom</dt><dd id="sb">0<small>pt</small></dd></div>
       <div class="cell"><dt>Safe left</dt><dd id="sl">0<small>pt</small></dd></div>
       <div class="cell"><dt>Safe right</dt><dd id="sr">0<small>pt</small></dd></div>
-      <div class="cell cell--wide"><dt>Active breakpoint</dt><dd id="bp">kiosk-xl / 1366+ · iPad Pro 13" landscape</dd></div>
+      <div class="cell cell--wide"><dt>Active breakpoint</dt><dd id="bp">—</dd></div>
     </dl>
   </section>
 
@@ -642,15 +664,15 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
     <p>The live row is highlighted. Resize a desktop window to walk through them,
        or rotate the device.</p>
     <div class="rows" id="bpRows">
-      <div class="row" data-min="0" data-active="false">   <b>xs</b>         <var>320–374 · below SE</var></div>
-      <div class="row" data-min="375" data-active="false"> <b>sm</b>         <var>375 · SE, 13 mini</var></div>
-      <div class="row" data-min="390" data-active="false"> <b>md</b>         <var>390 · iPhone 12–16</var></div>
-      <div class="row" data-min="430" data-active="false"> <b>lg</b>         <var>430 · Plus, Pro Max</var></div>
-      <div class="row" data-min="768" data-active="false"> <b>tablet</b>     <var>768 · split view</var></div>
-      <div class="row" data-min="810" data-active="false"> <b>ipad-port</b>  <var>810–834 · iPad portrait</var></div>
-      <div class="row" data-min="1024" data-active="false"><b>ipad-land</b>  <var>1024 · 13" portrait</var></div>
-      <div class="row" data-min="1180" data-active="false"><b>kiosk</b>      <var>1180 · Air 11" landscape</var></div>
-      <div class="row" data-min="1366" data-active="true"><b>kiosk-xl</b>   <var>1366 · Pro 13" landscape</var></div>
+      <div class="row"><b>xs</b>         <var>320–374 · below SE</var></div>
+      <div class="row"><b>sm</b>         <var>375 · SE, 13 mini</var></div>
+      <div class="row"><b>md</b>         <var>390 · iPhone 12–16</var></div>
+      <div class="row"><b>lg</b>         <var>430 · Plus, Pro Max</var></div>
+      <div class="row"><b>tablet</b>     <var>768 · split view</var></div>
+      <div class="row"><b>ipad-port</b>  <var>810–834 · iPad portrait</var></div>
+      <div class="row"><b>ipad-land</b>  <var>1024 · 13" portrait</var></div>
+      <div class="row"><b>kiosk</b>      <var>1180 · Air 11" landscape</var></div>
+      <div class="row"><b>kiosk-xl</b>   <var>1366 · Pro 13" landscape</var></div>
     </div>
   </section>
 
@@ -714,28 +736,29 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
     sr: document.getElementById('sr'),
     bp: document.getElementById('bp')
   };
+  var rows = document.querySelectorAll('#bpRows .row');
+  var badge = document.getElementById('modeBadge');
+  var standaloneMQ = window.matchMedia('(display-mode: standalone)');
+  var fullscreenMQ = window.matchMedia('(display-mode: fullscreen)');
   var prev = {};
 
   function set(key, value) {
+    if (prev[key] === value) return;
     var el = out[key];
-    if (!el) return;
     var small = el.querySelector('small');
-    var suffix = small ? small.outerHTML : '';
-    if (prev[key] !== value) {
-      el.innerHTML = value + suffix;
+    el.innerHTML = value + (small ? small.outerHTML : '');
+    if (prev[key] !== undefined) {
+      // Restart the flash: remove the class, force a reflow, re-add it.
       var cell = el.closest('.cell');
-      if (cell && prev[key] !== undefined) {
-        cell.classList.remove('changed');
-        void cell.offsetWidth;
-        cell.classList.add('changed');
-      }
-      prev[key] = value;
+      cell.classList.remove('changed');
+      void cell.offsetWidth;
+      cell.classList.add('changed');
     }
+    prev[key] = value;
   }
 
-  function inset(side) {
-    var v = parseFloat(getComputedStyle(probe)['padding' + side]) || 0;
-    return Math.round(v);
+  function inset(ps, side) {
+    return Math.round(parseFloat(ps['padding' + side]) || 0);
   }
 
   function readBreakpoint() {
@@ -746,8 +769,7 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
 
   function isStandalone() {
     return window.navigator.standalone === true ||
-           window.matchMedia('(display-mode: standalone)').matches ||
-           window.matchMedia('(display-mode: fullscreen)').matches;
+           standaloneMQ.matches || fullscreenMQ.matches;
   }
 
   function update() {
@@ -756,30 +778,35 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
     set('scr', screen.width + ' × ' + screen.height);
     set('dvh', (h / 100).toFixed(2) + 'px');
     set('dpr', (window.devicePixelRatio || 1) + '×');
-    set('st', inset('Top'));
-    set('sb', inset('Bottom'));
-    set('sl', inset('Left'));
-    set('sr', inset('Right'));
-    set('bp', readBreakpoint());
+    var ps = getComputedStyle(probe);
+    set('st', inset(ps, 'Top'));
+    set('sb', inset(ps, 'Bottom'));
+    set('sl', inset(ps, 'Left'));
+    set('sr', inset(ps, 'Right'));
 
-    var rows = document.querySelectorAll('#bpRows .row');
-    var activeIdx = 0;
-    rows.forEach(function (r, i) {
-      if (w >= parseInt(r.dataset.min, 10)) activeIdx = i;
-      r.dataset.active = 'false';
+    var bp = readBreakpoint();
+    set('bp', bp);
+    // Highlight the row named by the CSS label, so the media queries
+    // stay the only place the breakpoint widths are written.
+    var key = bp.split(' / ')[0];
+    rows.forEach(function (r) {
+      r.dataset.active = String(r.querySelector('b').textContent === key);
     });
-    rows[activeIdx].dataset.active = 'true';
 
-    var badge = document.getElementById('modeBadge');
     var standalone = isStandalone();
     badge.dataset.standalone = standalone;
     badge.textContent = standalone ? 'standalone' : 'browser tab';
   }
 
   // resize fires on rotation, Split View drag, and toolbar collapse.
-  ['resize', 'orientationchange', 'pageshow'].forEach(function (e) {
-    window.addEventListener(e, function () { setTimeout(update, 60); });
-  });
+  // Both share one short timer: at most one update() per 60ms, and the
+  // readout keeps moving during a drag instead of waiting for it to end.
+  var timer = 0;
+  function schedule() {
+    if (!timer) timer = setTimeout(function () { timer = 0; update(); }, 60);
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('pageshow', schedule);
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', update);
   }
@@ -805,4 +832,4 @@ body::after { content: "xs / 320–374 · below SE"; display: none; }
 </script>
 
 
-<div id="extension-pddjl"></div></body></html>
+</body></html>
