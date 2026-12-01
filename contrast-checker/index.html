@@ -1071,9 +1071,41 @@
       scheduleUpdate();
     }
 
+    // Hex fields select everything on focus, so a paste replaces the value.
+    // A click would otherwise drop the caret where the mouse lands and undo
+    // the selection, so that first mouseup is cancelled.
+    function selectOnFocus(field) {
+      let justFocused = false;
+      field.addEventListener('focus', () => {
+        field.select();
+        justFocused = true;
+      });
+      field.addEventListener('mouseup', e => {
+        if (justFocused) e.preventDefault();
+        justFocused = false;
+      });
+    }
+
+    // Prefix a missing '#' as the user types or pastes, keeping the caret in place.
+    function ensureHash(field) {
+      const raw = field.value;
+      const trimmed = raw.trim();
+      const fixed = trimmed && !trimmed.startsWith('#') ? '#' + trimmed : trimmed;
+      if (fixed === raw) return;
+      const caret = (field.selectionStart ?? raw.length) + (fixed.length - raw.length);
+      field.value = fixed;
+      const pos = Math.max(0, Math.min(fixed.length, caret));
+      field.setSelectionRange(pos, pos);
+    }
+
     ['ink', 'surface'].forEach(which => {
+      const hexField = els[which + '-hex'];
       els[which + '-picker'].addEventListener('input', e => setColor(which, e.target.value));
-      els[which + '-hex'].addEventListener('input', e => setColor(which, e.target.value));
+      selectOnFocus(hexField);
+      hexField.addEventListener('input', () => {
+        ensureHash(hexField);
+        setColor(which, hexField.value);
+      });
     });
 
     els['swap-btn'].addEventListener('click', () => {
