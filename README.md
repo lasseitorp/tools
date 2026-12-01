@@ -47,7 +47,7 @@ Without DDEV, serve the folder with any static file server, then open http://loc
 python3 -m http.server 8000
 ```
 
-You can also open the HTML files directly in a browser. A server is closer to how the site runs live, and it lets you open the pages from a phone or tablet on the same network, at your computer's IP address.
+Use a server rather than opening the HTML files directly: links such as `size-box/` and the icons in `/favicons/` only resolve through one. The Python server also lets you open the pages from a phone or tablet on the same network, at your computer's IP address.
 
 ## Add a tool
 
