@@ -14,6 +14,12 @@ Live at [tools.mclachlan.se](https://tools.mclachlan.se).
 | [Contrast checker](https://tools.mclachlan.se/contrast-checker/) | Pick a text colour and a background and see the WCAG contrast ratio, which levels it passes, and the nearest colour that would pass. |
 | [Media features](https://tools.mclachlan.se/media-features/) | A live readout of what the device and its settings report to CSS: light or dark mode, reduced motion and transparency, contrast, forced colours, pointer and hover, colour gamut, HDR and display mode. |
 
+## Other projects
+
+| Project | What it does |
+| --- | --- |
+| [YAML Previewer](https://github.com/lasseitorp/YAMLPreviewer) | A macOS Quick Look extension for `.yaml` and `.yml` files. Select one in Finder and press Space to see it with syntax highlighting, in light or dark mode. Needs macOS 26.2 or later. |
+
 ## How it's built
 
 Each tool is a single self-contained HTML file with inline CSS and JavaScript. There are no dependencies and no build step.

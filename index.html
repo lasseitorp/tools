@@ -582,6 +582,37 @@
     }
 
     /* ============================================================
+     OTHER PROJECTS
+     ============================================================ */
+    .others {
+      margin-top: clamp(48px, 8vw, 96px);
+    }
+
+    .section-title {
+      margin: 0 0 clamp(16px, 2.4vw, 24px) 6px;
+      font-size: clamp(26px, 3.4vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .section-lede {
+      margin: -8px 0 clamp(18px, 2.6vw, 26px) 6px;
+      max-width: 52ch;
+      color: var(--muted);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* ============================================================
      FOOTER
      ============================================================ */
     .foot {
@@ -841,6 +872,37 @@
         </li>
 
       </ul>
+
+      <section class="others" aria-labelledby="othersTitle">
+        <h2 class="section-title" id="othersTitle">Other projects</h2>
+        <p class="section-lede">Things that live outside this site, on GitHub.</p>
+        <ul class="grid">
+
+          <li>
+            <a class="tool glass" href="https://github.com/lasseitorp/YAMLPreviewer" target="_blank" rel="noopener">
+              <div class="reading">
+                <div class="value">Space<span class="unit">Press it on a YAML file in Finder</span></div>
+                <div class="glyph glass" aria-hidden="true">
+                  <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M8 2h13l7 7v21a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+                    <path d="M21 2v7h7" />
+                    <path class="accent" d="M11 16h5M13 21h9M13 26h6" />
+                  </svg>
+                </div>
+              </div>
+              <div class="body">
+                <h3 class="name">YAML Previewer</h3>
+                <p class="desc">A macOS Quick Look extension for .yaml and .yml files. Select one in Finder, press
+                  Space, and it opens with syntax highlighting for keys, strings, numbers, comments, anchors and
+                  tags, in light or dark mode. Needs macOS 26.2 or later.</p>
+                <span class="open">View on GitHub<span class="visually-hidden"> (opens in a new window)</span></span>
+              </div>
+            </a>
+          </li>
+
+        </ul>
+      </section>
     </main>
 
     <footer class="foot glass">
