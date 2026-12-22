@@ -32,6 +32,8 @@ Static site of small device-testing pages, live at https://tools.mclachlan.se. T
 
 ## Adding or changing a listed item
 
+**The README's tables mirror the landing page's cards.** In the same commit that adds a card or link to `index.html`, whether a tool or another project, add its row to the matching README table, in the same order as the cards and with the card's description as the text. Before committing a change to `index.html`, check that each table lists exactly the cards in its section.
+
 - **New tool**: follow README "Add a tool" (folder, head tags, card in `index.html`, `sitemap.xml`), and also add a row to the README's tools table.
 - **Other projects** (things hosted elsewhere, such as GitHub repos): a card in the "Other projects" section of `index.html` and a row in the README's "Other projects" table. They do not go in `sitemap.xml`.
 - When a tool's behaviour changes, update its description in all three places it appears: the page's head tags, its card in `index.html`, and its README row.

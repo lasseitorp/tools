@@ -19,6 +19,7 @@ Live at [tools.mclachlan.se](https://tools.mclachlan.se).
 | Project | What it does |
 | --- | --- |
 | [YAML Previewer](https://github.com/lasseitorp/YAMLPreviewer) | A macOS Quick Look extension for `.yaml` and `.yml` files. Select one in Finder and press Space to see it with syntax highlighting, in light or dark mode. Needs macOS 26.2 or later. |
+| [Opening Hours](https://github.com/lasseitorp/opening_hours) | A Drupal module for a business's opening hours: a default week, date-range schedules for seasons, and single-day exceptions for holidays. Shows the week, today's hours or upcoming exceptions in blocks, in English or Swedish. Needs Drupal 11.4 or later. |
 
 ## How it's built
 
