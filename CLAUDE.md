@@ -6,7 +6,7 @@ Static site of small device-testing pages, live at https://tools.mclachlan.se. T
 
 - **A push to `main` deploys to production** (`.github/workflows/deploy.yml`). Work on a branch (`dev` by convention) and merge through a pull request.
 - Commit messages: a short imperative summary ("Add the media features tool", "Contrast checker: stop iOS Safari zooming into the hex fields"), prefixed with the tool's name when the change touches one tool. For anything beyond a one-liner, add a body of `-` bullets saying what changed and why.
-- **Every change that reaches `main` gets a release tag.** Once it is merged, bump from the latest tag (`git tag -l --sort=-v:refname | head -1`) using semver:
+- **Every change to the site that reaches `main` gets a release tag.** A docs-only change, one that touches nothing but `README.md`, `CLAUDE.md` or `LICENSE`, ships without one, and its changes appear in no release notes. Once a change to the site is merged, bump from the latest tag (`git tag -l --sort=-v:refname | head -1`) using semver:
   - **minor** (`v1.3.0` → `v1.4.0`): a new tool, a new landing-page section, or a feature a visitor can see;
   - **patch** (`v1.3.0` → `v1.3.1`): fixes and small tweaks to existing pages;
   - **major**: only when existing URLs move or a tool is removed.
